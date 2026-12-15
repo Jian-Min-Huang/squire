@@ -8,7 +8,7 @@ make app            # build + bundle .app (signs with SquireDev cert or ad-hoc)
 make run            # build + open app
 make install        # build + copy to /Applications + create dist zip
 make clean          # rm -rf .build, .app, dist
-make icon           # render Resources/AppIcon.icns from an emoji (scripts/generate_icon.swift)
+make icon           # render Resources/AppIcon.icns from Resources/AppIcon-source.png, masked to the macOS 26 icon shape (scripts/generate_icon.swift)
 swift scripts/age_clipboard_history.swift 2   # quit Squire first: moves clipboard history 2 days back, to test retention
 ```
 
