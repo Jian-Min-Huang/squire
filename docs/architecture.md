@@ -10,7 +10,7 @@
 | --- | --- |
 | App 名稱與 Bundle ID | `Squire`，`com.jianminhuang.Squire`，簽章憑證 `SquireDev` |
 | 入口 | 不做 Alfred／Raycast 那種主面板；每個功能有自己的全域快速鍵（2026-12-13 使用者決定） |
-| 與 Alfred 的關係 | **取代** Alfred 的 Clipboard History 與 Snippets，沿用 ⇧⌘V；使用者自行在 Alfred 關閉這兩個功能；提供一鍵匯入 Alfred snippets |
+| 與 Alfred 的關係 | **取代** Alfred 的 Clipboard History 與 Snippets，沿用 ⇧⌘V；使用者自行在 Alfred 關閉這兩個功能 |
 | 面板版面 | 剪貼簿與 Snippet **同一個清單一起搜**：空查詢只列剪貼簿紀錄，釘選的（snippet 與剪貼簿）在最上面；打字時兩邊一起搜，snippet 排前面（最多 5 筆）；用篩選器（Tab、⌘P）只看 Snippets、Text、Images… |
 | Snippets 專用快速鍵 | 架構支援（`AppDelegate.snippetsHotkey`），預設 nil |
 | Placeholder 語法 | Raycast 語法為主，加上 Alfred 的 `{clipboard:N}` 冒號形式 |
@@ -140,10 +140,6 @@ Sources/
 
 ### 匯入／匯出
 
-- **Import from Alfred**：
-  - 讀 `~/Library/Application Support/Alfred/prefs.json` 的 `current` 找到偏好設定資料夾（可以在 Dropbox）。
-  - 套用每個 collection `info.plist` 的 prefix／suffix；設了 `dontautoexpand` 的 collection 不帶 keyword。
-  - 實測使用者的資料：7 筆，皆有 keyword。
 - **Import from File…**：Raycast 匯出的 `[{name, text, keyword}]`，或 Squire 自己的 snippets.json。
 - **匯入規則**：名稱與內文都相同的略過；keyword 不合法或已被占用的，匯入但拿掉 keyword。完成後顯示摘要。
 - **Export to File…**：輸出 Raycast 格式，Raycast 與 Squire 都能匯入。
@@ -195,7 +191,7 @@ Sources/
 - [x] Return 貼到原本的 App；⌘1–9
 - [x] 注音輸入法下在面板搜尋中文（組字中不搜尋，選字後才搜尋）
 - [x] 釘選、刪除、刪除所有未釘選（按兩次）、Save as Snippet
-- [x] 關鍵字展開（先 Import from Alfred，並在 Alfred Preferences → Features → Snippets 關掉自動展開，否則 Alfred 會自己展開同樣的 keyword，分不出是誰展開的）：
+- [x] 關鍵字展開（先準備有 keyword 的 snippet，並在 Alfred Preferences → Features → Snippets 關掉自動展開，否則 Alfred 會自己展開同樣的 keyword，分不出是誰展開的）：
   1. 在其他 App（例如備忘錄）用 ABC 輸入法打某個 keyword，會被換成 snippet 內容。
   2. 切到注音再打同一個 keyword，不會展開。
   3. 開啟 Snippet 編輯視窗（Create Snippet…），在 Keyword 欄位打同一個已存在的 keyword，字會原樣留著，不會被換成 snippet 內容。Squire 的視窗在接收鍵盤輸入時不偵測關鍵字，否則填 keyword 時就會被展開掉。

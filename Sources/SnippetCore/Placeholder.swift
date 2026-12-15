@@ -25,7 +25,7 @@ public struct ExpandedSnippet: Equatable, Sendable {
     }
 }
 
-/// Dynamic placeholders, in Raycast's syntax, with Alfred's short forms so imported snippets work:
+/// Dynamic placeholders, in Raycast's syntax, with Alfred's short forms too:
 ///
 /// - `{clipboard}`, `{clipboard offset=1}` (Alfred `{clipboard:1}`): the clipboard's text, or the
 ///   text copied that many copies before it.

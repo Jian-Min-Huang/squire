@@ -118,6 +118,6 @@ final class SnippetListSource: ListSource {
     func emptyMessage(query: String, filter: ListFilter) -> String? {
         guard filter == Self.filter else { return nil }
         if !snippets.isEmpty { return nil }
-        return "No snippets yet. Press ⌘N to create one, or use Import from Alfred in the menu bar."
+        return "No snippets yet. Press ⌘N to create one, or use Snippets → Import from File… in the menu bar."
     }
 }

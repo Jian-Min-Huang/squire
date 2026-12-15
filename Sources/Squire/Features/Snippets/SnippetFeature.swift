@@ -174,19 +174,6 @@ final class SnippetFeature: Feature {
         MenuStyle.showAlert("Imported from \(source)", summary.description)
     }
 
-    private func importFromAlfred() {
-        reloadIfChangedOnDisk()
-        guard let preferences = SnippetImport.alfredPreferencesURL() else {
-            MenuStyle.showAlert("Alfred's snippets weren't found", "Squire looks for the preferences folder named in ~/Library/Application Support/Alfred/prefs.json.", style: .warning)
-            return
-        }
-        do {
-            importSnippets(try SnippetImport.alfredSnippets(in: preferences), from: "Alfred")
-        } catch {
-            MenuStyle.showAlert("Can't read Alfred's snippets", error.localizedDescription, style: .warning)
-        }
-    }
-
     private func importFromFile() {
         reloadIfChangedOnDisk()
         let panel = NSOpenPanel()
@@ -242,7 +229,6 @@ final class SnippetFeature: Feature {
             autoExpand.image = expander.isWatching ? MenuStyle.enabledImage() : MenuStyle.infoImage()
             autoExpand.toolTip = expander.isWatching ? nil : "Needs Accessibility (System Settings → Privacy & Security → Accessibility)"
         }
-        let alfred = ActionMenuItem("Import from Alfred") { [weak self] in self?.importFromAlfred() }
         let file = ActionMenuItem("Import from File…") { [weak self] in self?.importFromFile() }
         let export = ActionMenuItem("Export to File…") { [weak self] in self?.exportToFile() }
         export.isEnabled = !library.value.snippets.isEmpty
@@ -250,7 +236,7 @@ final class SnippetFeature: Feature {
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: Self.libraryPath)])
         }
         reveal.isEnabled = FileManager.default.fileExists(atPath: Self.libraryPath)
-        return [create, autoExpand, .separator(), alfred, file, export, .separator(), reveal]
+        return [create, autoExpand, .separator(), file, export, .separator(), reveal]
     }
 
     func willTerminate() {

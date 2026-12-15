@@ -8,7 +8,7 @@ Pure AppKit, zero dependencies, macOS 26.
 
 1. `make app && open Squire.app` (or `make install`).
 2. Grant **Accessibility** when asked (System Settings → Privacy & Security → Accessibility). Squire needs it to paste into other apps and to expand snippet keywords. Without it, Squire still records the clipboard, and Return asks for the permission instead of pasting.
-3. Coming from Alfred: turn off Alfred's **Clipboard History** and **Snippets** features (Alfred Preferences → Features), so ⇧⌘V and keywords aren't handled twice. Then use **Snippets → Import from Alfred** in Squire's menu.
+3. Coming from Alfred: turn off Alfred's **Clipboard History** and **Snippets** features (Alfred Preferences → Features), so ⇧⌘V and keywords aren't handled twice.
 
 ## The ⇧⌘V Panel
 

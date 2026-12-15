@@ -24,7 +24,7 @@ Design notes and decisions live in `docs/architecture.md` (Chinese).
 
 - **SquireKit** (Foundation) — shared by every feature: `Paths` (`~/.config/squire` for config and anything worth syncing, `~/Library/Application Support/Squire` (0700) for private data), `ConfigSupport` (strict decoding that names the key path, `JSONEdit` in-place edits that keep the user's formatting), `ErrorLog`, `Frecency`, `TextNormalizer`, `RelativeTime`, `JSONFileStore` (debounced saves, reload when changed on disk, never overwrites a file it couldn't parse, writes through symlinks).
 - **ClipboardCore** (Foundation) — `ClipboardItem`/`ClipboardContent` (text, image, files), `ClipboardHistory` (dedup moves an item to the top, 5,000 unpinned items max, retention pruning, pinned kept forever), `ContentClassifier` (link, hex color, titles, stats), `ClipboardSearch` (filters, cached normalized text), `ClipboardSettings`.
-- **SnippetCore** (Foundation) — `Snippet`/`SnippetLibrary` (validation: a name, keywords unique, at most 48 characters, no whitespace), `SnippetUsage` (frecency, kept apart from the library so syncing snippets.json doesn't churn), `SnippetSearch`, `Placeholder` (Raycast syntax plus Alfred's `{clipboard:N}`), `KeywordMatcher`, `SnippetImport` (Alfred preferences, Raycast JSON), `SnippetSettings`.
+- **SnippetCore** (Foundation) — `Snippet`/`SnippetLibrary` (validation: a name, keywords unique, at most 48 characters, no whitespace), `SnippetUsage` (frecency, kept apart from the library so syncing snippets.json doesn't churn), `SnippetSearch`, `Placeholder` (Raycast syntax plus Alfred's `{clipboard:N}`), `KeywordMatcher`, `SnippetImport` (Raycast JSON), `SnippetSettings`.
 - **Squire** (AppKit executable).
 
 ### App target
