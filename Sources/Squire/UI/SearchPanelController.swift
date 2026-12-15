@@ -331,12 +331,8 @@ final class SearchPanelController: NSViewController, NSTextFieldDelegate, NSTabl
 
     private func updateHints() {
         var parts: [String] = []
-        if let pair = actionGroups.first {
-            for (index, action) in pair.prefix(2).enumerated() {
-                guard let shortcut = action.shortcut else { continue }
-                if index == 1, action.title == pair[0].title { continue }
-                parts.append("\(action.title) \(shortcut.displayString)")
-            }
+        if let primary = actionGroups.first?.first, let shortcut = primary.shortcut {
+            parts.append("\(primary.title) \(shortcut.displayString)")
         }
         parts.append("Actions ⌘K")
         hintLabel.stringValue = parts.joined(separator: "    ")

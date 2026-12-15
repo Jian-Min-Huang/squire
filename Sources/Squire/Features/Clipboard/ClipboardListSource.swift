@@ -195,8 +195,8 @@ final class ClipboardListSource: ListSource {
                 feature.deleteAllUnpinned()
             },
         ]
-        let pair = PasteActions.pair(context: context, paste: { feature.paste(item) }, copy: { feature.copy(item) })
-        return [pair, open, manage]
+        let paste = PasteActions.paste(context: context) { feature.paste(item) }
+        return [[paste], open, manage]
     }
 
     func emptyMessage(query: String, filter: ListFilter) -> String? {

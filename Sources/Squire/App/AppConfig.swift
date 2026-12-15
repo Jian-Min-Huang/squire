@@ -3,24 +3,21 @@ import ClipboardCore
 import SnippetCore
 import SquireKit
 
-/// config.json: a few shared settings at the top, then one section per feature, named by the
-/// feature's id. Every key is optional; unknown keys and bad values throw a `ConfigError` naming
-/// the key path, so a config that parses is safe to apply.
+/// config.json: one section per feature, named by the feature's id. Every key is optional;
+/// unknown keys and bad values throw a `ConfigError` naming the key path, so a config that
+/// parses is safe to apply.
 struct AppConfig: Decodable, Equatable {
-    var primaryAction: PrimaryAction
     var clipboard: ClipboardSettings
     var snippets: SnippetSettings
 
-    static let defaults = AppConfig(primaryAction: .paste, clipboard: .defaults, snippets: .defaults)
+    static let defaults = AppConfig(clipboard: .defaults, snippets: .defaults)
 
-    init(primaryAction: PrimaryAction, clipboard: ClipboardSettings, snippets: SnippetSettings) {
-        self.primaryAction = primaryAction
+    init(clipboard: ClipboardSettings, snippets: SnippetSettings) {
         self.clipboard = clipboard
         self.snippets = snippets
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case primaryAction = "primary-action"
         case clipboard = "clipboard"
         case snippets = "snippets"
     }
@@ -28,7 +25,6 @@ struct AppConfig: Decodable, Equatable {
     init(from decoder: Decoder) throws {
         try decoder.rejectUnknownKeys(CodingKeys.self)
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        primaryAction = try container.decodeIfPresent(PrimaryAction.self, forKey: .primaryAction) ?? Self.defaults.primaryAction
         clipboard = try container.decodeIfPresent(ClipboardSettings.self, forKey: .clipboard) ?? .defaults
         snippets = try container.decodeIfPresent(SnippetSettings.self, forKey: .snippets) ?? .defaults
     }
@@ -37,7 +33,6 @@ struct AppConfig: Decodable, Equatable {
 
     static let defaultContent = """
     {
-        "primary-action": "paste",
         "clipboard": {
             "retention-days": \(ClipboardSettings.defaults.retentionDays),
             "ignored-apps": \(JSONEdit.stringArray(ClipboardSettings.defaultIgnoredApps))

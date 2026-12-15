@@ -7,7 +7,7 @@ Pure AppKit, zero dependencies, macOS 26.
 ## First Run
 
 1. `make app && open Squire.app` (or `make install`).
-2. Grant **Accessibility** when asked (System Settings → Privacy & Security → Accessibility). Squire needs it to paste into other apps and to expand snippet keywords. Without it, Squire still records the clipboard, and Return copies instead of pasting.
+2. Grant **Accessibility** when asked (System Settings → Privacy & Security → Accessibility). Squire needs it to paste into other apps and to expand snippet keywords. Without it, Squire still records the clipboard, and Return asks for the permission instead of pasting.
 3. Coming from Alfred: turn off Alfred's **Clipboard History** and **Snippets** features (Alfred Preferences → Features), so ⇧⌘V and keywords aren't handled twice. Then use **Snippets → Import from Alfred** in Squire's menu.
 
 ## The ⇧⌘V Panel
@@ -18,8 +18,7 @@ Pure AppKit, zero dependencies, macOS 26.
 
 | Key | Action |
 |---|---|
-| Return | Paste into the app you came from (or Copy, see Primary Action) |
-| ⌘Return | The other one |
+| Return | Paste into the app you came from |
 | ⌘1 … ⌘9 | Paste the 1st … 9th item |
 | ⌘K | All actions for the selected item |
 | ⇧⌘P | Pin / Unpin |
@@ -65,7 +64,6 @@ Snippets live in `~/.config/squire/snippets.json`, so the file can be synced (a 
 
 ```json
 {
-    "primary-action": "paste",
     "clipboard": {
         "retention-days": 30,
         "ignored-apps": ["com.apple.keychainaccess", "com.apple.Passwords", "com.1password.1password", "com.bitwarden.desktop"]
@@ -78,7 +76,6 @@ Snippets live in `~/.config/squire/snippets.json`, so the file can be synced (a 
 
 | Key | Values |
 |---|---|
-| `primary-action` | `paste` or `copy`: what Return does (⌘Return does the other) |
 | `clipboard.retention-days` | 1–3650 |
 | `clipboard.ignored-apps` | Bundle IDs whose copies are never recorded |
 | `snippets.auto-expand` | Expand keywords as you type |

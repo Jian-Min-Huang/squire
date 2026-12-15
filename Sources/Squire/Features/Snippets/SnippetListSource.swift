@@ -84,7 +84,7 @@ final class SnippetListSource: ListSource {
     func actions(for itemID: String, context: PanelContext) -> [[ItemAction]] {
         guard let snippet = snippet(itemID) else { return [] }
         let feature = feature
-        let pair = PasteActions.pair(context: context, paste: { feature.paste(snippet) }, copy: { feature.copy(snippet) })
+        let paste = PasteActions.paste(context: context) { feature.paste(snippet) }
         let edit = [
             ItemAction(title: "Edit Snippet…", shortcut: .character("e", .command), closesPanel: true) {
                 feature.openEditor(editing: snippet)
@@ -105,7 +105,7 @@ final class SnippetListSource: ListSource {
                 feature.delete(snippet.id)
             },
         ]
-        return [pair, edit, manage]
+        return [[paste], edit, manage]
     }
 
     func panelActions(context: PanelContext) -> [ItemAction] {

@@ -38,7 +38,7 @@ Resources/Info.plist
 scripts/                 ensure_signing_cert.sh、generate_icon.swift
 Sources/
   SquireKit/             Paths、ConfigSupport（ConfigError、JSONEdit、JSONScanner）、ErrorLog、
-                         Frecency、TextNormalizer、PrimaryAction、RelativeTime、JSONFileStore
+                         Frecency、TextNormalizer、RelativeTime、JSONFileStore
   ClipboardCore/         ClipboardItem、ClipboardHistory、ContentClassifier、ClipboardSearch、ClipboardSettings
   SnippetCore/           Snippet（Library）、SnippetUsage、SnippetSearch、Placeholder、KeywordMatcher、
                          SnippetImport、SnippetSettings
@@ -71,7 +71,7 @@ Sources/
 
 | 檔案 | 內容 | 權限 |
 | --- | --- | --- |
-| `~/.config/squire/config.json` | `primary-action`、`clipboard.retention-days`（1–3650，預設 30）、`clipboard.ignored-apps`、`snippets.auto-expand`（預設 true） | 一般 |
+| `~/.config/squire/config.json` | `clipboard.retention-days`（1–3650，預設 30）、`clipboard.ignored-apps`、`snippets.auto-expand`（預設 true） | 一般 |
 | `~/.config/squire/snippets.json` | `{version: 1, snippets: [{id, name, keyword, text, pinned, created, modified}]}`；手改時只有 name、text 必填，缺 id 會自動補 | 一般 |
 | `~/.config/squire/error.log` | 保留 7 天 | 一般 |
 | `~/Library/Application Support/Squire/clipboard-history.json` | `{version: 1, items: [{id, type, text/image/files, pinned, first-copied, last-copied, copy-count, source-app}]}` | 0600 |
@@ -155,11 +155,11 @@ Sources/
   - 順序：All →（各 source 的篩選）Snippets → Text → Images → Files → Links → Colors → Pinned。
   - Tab 一下到 Snippets，⇧Tab 一下到 Pinned。
 - **快速鍵**：
-  - 主要動作：Return 是 primary action，⌘Return 是另一個；⌘1–9 對第 N 筆執行 primary action。
+  - 貼上：Return 貼到原本的 App；⌘1–9 貼上第 N 筆。
   - 面板：⌘K 動作選單，⌘P 篩選選單，Esc 先清除查詢再關閉。
   - 項目動作：⇧⌘P 釘選，⌃X 刪除，⌃⇧X 刪除所有未釘選（要按兩次），⌘O 開啟，⌘S 存成 Snippet，⌘E／⌘D 編輯／複製 Snippet，⌘N 新增 Snippet。
 - **破壞性動作**要在 3 秒內按第二次確認，底部會出現橘色提示。
-- **沒有輔助使用權限時**，貼上改成複製並跳出授權提示，之後每秒檢查一次，授權後自動啟用貼上與關鍵字展開，不必重開。
+- **沒有輔助使用權限時**，按 Return 不會貼上，只跳出授權提示；之後每秒檢查一次，授權後自動啟用貼上與關鍵字展開，不必重開。
 
 ## 8. 測試（暫緩）與本次驗證方式
 
@@ -192,7 +192,7 @@ Sources/
 - [x] Alfred 關閉 Clipboard History 與 Snippets 後，⇧⌘V 開啟 Squire 面板（Alfred 沒關時兩者會搶 ⇧⌘V）
 - [x] 在各 App 複製文字、連結、色碼、圖片（截圖 ⌃⇧⌘4）、Finder 檔案，面板依序出現，來源 App 圖示正確
 - [x] 從 1Password／密碼 App 複製的密碼不會出現
-- [x] Return 貼到原本的 App；⌘Return 只複製；⌘1–9
+- [x] Return 貼到原本的 App；⌘1–9
 - [x] 注音輸入法下在面板搜尋中文（組字中不搜尋，選字後才搜尋）
 - [x] 釘選、刪除、刪除所有未釘選（按兩次）、Save as Snippet
 - [x] 關鍵字展開（先 Import from Alfred，並在 Alfred Preferences → Features → Snippets 關掉自動展開，否則 Alfred 會自己展開同樣的 keyword，分不出是誰展開的）：

@@ -110,7 +110,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Pick up edits to config.json. If it is newly broken, this press is spent on the alert.
         guard reloadConfig(alert: true) else { return }
         let context = PanelContext(
-            primaryAction: config.primaryAction,
             canPaste: PasteService.canPaste,
             targetAppName: NSWorkspace.shared.frontmostApplication?.localizedName
         )
@@ -143,8 +142,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Accessibility
 
-    /// Pasting and keyword expansion need Accessibility; without it Squire still records and
-    /// copies. Asks once at launch and notices the grant without a restart, as PhemeMurmur does.
+    /// Pasting and keyword expansion need Accessibility; without it Squire still records the
+    /// clipboard. Asks once at launch and notices the grant without a restart, as PhemeMurmur does.
     private func checkAccessibility() {
         if PasteService.canPaste {
             features.forEach { $0.accessibilityGranted() }
@@ -292,7 +291,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.submenu = submenu
             menu.addItem(item)
         }
-        menu.addItem(primaryActionMenuItem())
 
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem("Open Configs & Logs Folder", symbol: "folder") {
@@ -312,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return "Status: Error: \(Self.truncate(problem.message))"
         }
         if !PasteService.canPaste {
-            return "Status: Copy only (grant Accessibility to paste)"
+            return "Status: Grant Accessibility to paste"
         }
         return "Status: Ready"
     }
@@ -331,23 +329,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             button.image = nil
             button.title = "Squire"
         }
-    }
-
-    private func primaryActionMenuItem() -> NSMenuItem {
-        let item = NSMenuItem(title: "Primary Action: \(config.primaryAction == .paste ? "Paste" : "Copy")", action: nil, keyEquivalent: "")
-        item.image = PanelStyle.symbol("return")
-        let submenu = NSMenu()
-        for action in PrimaryAction.allCases {
-            let choice = ActionMenuItem(action.displayName) { [weak self] in
-                self?.saveSetting([AppConfig.CodingKeys.primaryAction.rawValue], json: JSONEdit.string(action.rawValue))
-            }
-            choice.image = action == config.primaryAction ? MenuStyle.selectedImage() : nil
-            submenu.addItem(choice)
-        }
-        submenu.addItem(.separator())
-        submenu.addItem(MenuStyle.disabledNote("Return does this; ⌘Return does the other"))
-        item.submenu = submenu
-        return item
     }
 
     private func launchAtLoginMenuItem() -> NSMenuItem {

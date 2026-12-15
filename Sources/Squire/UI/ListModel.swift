@@ -57,7 +57,7 @@ struct DetailContent {
 }
 
 /// Something the user can do to an item: from the ⌘K menu or its shortcut. In an item's action
-/// list, the first is Return's action and the second ⌘Return's.
+/// list, the first is Return's.
 struct ItemAction {
     let title: String
     var shortcut: KeyShortcut?
@@ -71,7 +71,6 @@ struct ItemAction {
 
 /// What sources need to word and wire their actions, captured when the panel opens.
 struct PanelContext {
-    var primaryAction: PrimaryAction = .paste
     var canPaste = true
     /// The app that will receive a paste: the one in front when the panel opened.
     var targetAppName: String?
@@ -89,7 +88,7 @@ protocol ListSource: AnyObject {
     /// filter this source doesn't serve.
     func sections(query: String, filter: ListFilter) -> [ListSection]
     func detail(for itemID: String) -> DetailContent?
-    /// Grouped for the ⌘K menu; the first two are Return and ⌘Return.
+    /// Grouped for the ⌘K menu; the first is Return's.
     func actions(for itemID: String, context: PanelContext) -> [[ItemAction]]
     /// Available whatever is selected, e.g. Create Snippet.
     func panelActions(context: PanelContext) -> [ItemAction]
@@ -105,25 +104,14 @@ extension ListSource {
 
 @MainActor
 enum PasteActions {
-    /// Paste and Copy, ordered by the primary action, with ↵ and ⌘↵. Without Accessibility,
-    /// Paste copies and asks for the permission.
-    static func pair(
-        context: PanelContext,
-        paste: @escaping @MainActor () -> Void,
-        copy: @escaping @MainActor () -> Void
-    ) -> [ItemAction] {
-        let pasteTitle = context.canPaste
-            ? "Paste to \(context.targetAppName ?? "Active App")"
-            : "Copy to Clipboard"
-        let copyInstead: @MainActor () -> Void = {
-            copy()
-            PasteService.onPasteWithoutPermission?()
+    /// Paste, on ↵. Without Accessibility it asks for the permission instead.
+    static func paste(context: PanelContext, paste: @escaping @MainActor () -> Void) -> ItemAction {
+        ItemAction(
+            title: "Paste to \(context.targetAppName ?? "Active App")",
+            shortcut: KeyShortcut(.returnKey),
+            closesPanel: true
+        ) {
+            if context.canPaste { paste() } else { PasteService.onPasteWithoutPermission?() }
         }
-        let pasteAction = ItemAction(title: pasteTitle, closesPanel: true, run: context.canPaste ? paste : copyInstead)
-        let copyAction = ItemAction(title: "Copy to Clipboard", closesPanel: true, run: copy)
-        var (first, second) = context.primaryAction == .paste ? (pasteAction, copyAction) : (copyAction, pasteAction)
-        first.shortcut = KeyShortcut(.returnKey)
-        second.shortcut = KeyShortcut(.returnKey, .command)
-        return [first, second]
     }
 }

@@ -76,17 +76,6 @@ extension Decoder {
             throw DecodingError.dataCorruptedError(forKey: first, in: container, debugDescription: "unknown key")
         }
     }
-
-    /// Decodes a string that must be one of `T`'s raw values, listing the allowed ones when it isn't.
-    public func decodeCase<T: RawRepresentable & CaseIterable>(of _: T.Type) throws -> T where T.RawValue == String {
-        let container = try singleValueContainer()
-        let raw = try container.decode(String.self)
-        guard let value = T(rawValue: raw) else {
-            let allowed = T.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "\"\(raw)\" is not one of \(allowed)")
-        }
-        return value
-    }
 }
 
 extension KeyedDecodingContainer {

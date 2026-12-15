@@ -118,11 +118,6 @@ final class ClipboardFeature: Feature {
         PasteService.paste(content)
     }
 
-    func copy(_ item: ClipboardItem) {
-        guard let content = pasteContent(of: item) else { return NSSound.beep() }
-        PasteService.copy(content)
-    }
-
     func togglePin(_ id: String) {
         store.update { $0.togglePin(id: id) }
     }

@@ -108,11 +108,6 @@ final class SnippetFeature: Feature {
         recordUse(snippet)
     }
 
-    func copy(_ snippet: Snippet) {
-        PasteService.copy(.text(expansion(of: snippet).text))
-        recordUse(snippet)
-    }
-
     private func expand(keyword: String) {
         guard let snippet = library.value.keywordMap[keyword] else { return }
         let expanded = expansion(of: snippet)

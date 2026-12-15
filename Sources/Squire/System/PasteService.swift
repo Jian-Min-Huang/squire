@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 import CoreGraphics
 
 /// The clipboard and simulated key presses, shared by every feature. Pasting into another app
-/// (and expanding keywords) needs Accessibility; copying doesn't.
+/// (and expanding keywords) needs Accessibility.
 ///
 /// Everything Squire puts on the clipboard carries `ownType`, so clipboard history can tell its
 /// own copies apart. A paste that gives the clipboard back afterwards also carries the
@@ -25,7 +25,7 @@ enum PasteService {
         case files([URL])
     }
 
-    /// Set by the app: called when Paste had to copy instead, to ask for Accessibility.
+    /// Set by the app: called when Paste can't run, to ask for Accessibility.
     static var onPasteWithoutPermission: (() -> Void)?
 
     nonisolated static var canPaste: Bool {
@@ -35,11 +35,6 @@ enum PasteService {
     static func promptAccessibility() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
         AXIsProcessTrustedWithOptions(options)
-    }
-
-    /// Puts `content` on the clipboard. Clipboard history records it as copied in Squire.
-    static func copy(_ content: Content) {
-        write(content, transient: false)
     }
 
     /// Pastes `content` into the frontmost app once Squire's panel is gone. With
