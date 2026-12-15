@@ -2,7 +2,7 @@ import AppKit
 
 /// Borderless floating panel that takes keyboard focus without activating Squire, so the app the
 /// user was typing in stays frontmost and gets focus back as soon as the panel closes. Every
-/// Squire panel (Clipboard & Snippets now, Emoji later) is one of these.
+/// Squire panel (Clipboard & Snippets, Emoji & Symbols) is one of these.
 final class SquirePanel: NSPanel {
     /// Gets ⌘ and ⌃ shortcuts before the field editor and the main menu; returns whether it
     /// handled one. Not called while an input method is composing.

@@ -2,8 +2,8 @@
 import PackageDescription
 
 // One Foundation-only core per feature, on top of SquireKit's shared pieces, so a feature's logic
-// can't reach into another's. The AppKit executable wires them together. A new feature (Emoji,
-// Voice) adds its own `<Name>Core` target and a folder under Sources/Squire/Features.
+// can't reach into another's. The AppKit executable wires them together. A new feature (Voice)
+// adds its own `<Name>Core` target and a folder under Sources/Squire/Features.
 let package = Package(
     name: "Squire",
     platforms: [.macOS(.v26)],
@@ -22,9 +22,14 @@ let package = Package(
             dependencies: ["SquireKit"],
             path: "Sources/SnippetCore"
         ),
+        .target(
+            name: "EmojiCore",
+            dependencies: ["SquireKit"],
+            path: "Sources/EmojiCore"
+        ),
         .executableTarget(
             name: "Squire",
-            dependencies: ["SquireKit", "ClipboardCore", "SnippetCore"],
+            dependencies: ["SquireKit", "ClipboardCore", "SnippetCore", "EmojiCore"],
             path: "Sources/Squire"
         ),
     ]

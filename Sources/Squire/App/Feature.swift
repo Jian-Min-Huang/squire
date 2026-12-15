@@ -1,7 +1,7 @@
 import AppKit
 import SquireKit
 
-/// One of Squire's features (Clipboard History, Snippets; later Emoji and Voice). The app owns the
+/// One of Squire's features (Clipboard History, Snippets, Emoji & Symbols; later Voice). The app owns the
 /// shared pieces (status menu, config.json, hotkeys, Accessibility, panels) and asks each feature
 /// for its part.
 ///

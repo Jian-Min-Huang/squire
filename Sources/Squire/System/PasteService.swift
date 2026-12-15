@@ -51,6 +51,12 @@ enum PasteService {
         perform(deleting: count, content: content, restoringClipboard: true, cursorBack: cursorBack)
     }
 
+    /// Puts `text` on the clipboard without pasting, for actions named Copy (the emoji picker's
+    /// Copy Unicode). Clipboard history records it like any copy; no permission is needed.
+    static func copy(_ text: String) {
+        write(.text(text), transient: false)
+    }
+
     // MARK: - Sequencing
 
     /// Each paste runs after the previous one has finished, so two quick expansions can't

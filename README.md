@@ -1,6 +1,6 @@
 # Squire
 
-A macOS menu bar app with the Alfred/Raycast features I actually use. This version has **Clipboard History** and **Snippets**, together in one panel on ⇧⌘V. Voice input ([PhemeMurmur](../../purefuncinc/PhemeMurmur)) and the [Emoji Picker](../emoji-picker) will join later, each with its own shortcut.
+A macOS menu bar app with the Alfred/Raycast features I actually use. This version has **Clipboard History** and **Snippets**, together in one panel on ⇧⌘V, and **Emoji & Symbols** on ⌃⌘Space (formerly the standalone [EmojiPicker](../emoji-picker)). Voice input ([PhemeMurmur](../../purefuncinc/PhemeMurmur)) will join later, with its own shortcut.
 
 Pure AppKit, zero dependencies, macOS 26.
 
@@ -9,6 +9,7 @@ Pure AppKit, zero dependencies, macOS 26.
 1. `make app && open Squire.app` (or `make install`).
 2. Grant **Accessibility** when asked (System Settings → Privacy & Security → Accessibility). Squire needs it to paste into other apps and to expand snippet keywords. Without it, Squire still records the clipboard, and Return asks for the permission instead of pasting.
 3. Coming from Alfred: turn off Alfred's **Clipboard History** and **Snippets** features (Alfred Preferences → Features), so ⇧⌘V and keywords aren't handled twice.
+4. Coming from EmojiPicker: quit it and turn off its **Launch at Login**, so only Squire answers ⌃⌘Space. On its first launch Squire takes over EmojiPicker's pins, custom keywords and ranking; `~/.config/emoji-picker` is left as it is.
 
 ## The ⇧⌘V Panel
 
@@ -58,6 +59,27 @@ Any placeholder also takes modifiers: `{clipboard | uppercase}`, `lowercase`, `t
 
 Snippets live in `~/.config/squire/snippets.json`, so the file can be synced (a symlink into Dropbox works). Squire picks up changes made to it on disk. **Import from File…** reads Raycast's export format (and Squire's own file), and **Export to File…** writes Raycast's format.
 
+## Emoji & Symbols
+
+Press **⌃⌘Space** in any app, type in English or 繁體中文 (`heart`, `讚`, `:joy:`, `cmd` → ⌘, `箭頭` → →), move with the arrow keys and press **Return** to paste. Besides emoji there are about 1,300 **Other Symbols**: arrows, math, currency, shapes and Mac key symbols, listed after the emoji when both match as well. macOS's own Emoji & Symbols viewer, which shares the shortcut, doesn't open while Squire runs.
+
+With an empty search the grid starts with **Pinned** and **Frequently Used** (frequency halves every 7 days), then the categories.
+
+| Key | Action |
+|---|---|
+| Return | Paste into the app you came from |
+| ⌘K | All actions for the selected emoji (also Reset Ranking, Copy All Emoji in a section) |
+| ⌘. | Pin / Unpin |
+| ⌥⌘↑ / ⌥⌘↓ | Move a pin up / down |
+| ⌘E | Edit custom keywords (comma separated; Return saves, Esc cancels), e.g. `lgtm` → 👍 |
+| ⌥⇧⌘C | Copy the Unicode code points (`U+1F44D`) |
+| Tab / ⇧Tab, ⌘P | Next / previous category, category menu |
+| Esc | Clear the search, then close |
+
+Like a snippet, a pasted emoji is typed rather than copied: the clipboard gets its previous contents back and clipboard history doesn't record it. Copy Unicode is a real copy.
+
+Pins and custom keywords live in `~/.config/squire/emoji-user-data.json`, which can be synced; ranking lives in `~/Library/Application Support/Squire/emoji-usage.json`. Skin tone: edit `SkinTone.defaultTone` in `Sources/EmojiCore/SkinTone.swift` and rebuild.
+
 ## Configuration
 
 `~/.config/squire/config.json`, created on first launch. The menu changes it too. Unknown keys and bad values are reported with their key path, and Squire keeps its last working settings until the file is fixed.
@@ -80,7 +102,7 @@ Snippets live in `~/.config/squire/snippets.json`, so the file can be synced (a 
 | `clipboard.ignored-apps` | Bundle IDs whose copies are never recorded |
 | `snippets.auto-expand` | Expand keywords as you type |
 
-Shortcuts are constants in `Sources/Squire/App/AppDelegate.swift`: `clipboardHotkey` (⇧⌘V) and `snippetsHotkey` (none; set one to open the panel on the Snippets filter). Errors are logged to `~/.config/squire/error.log` (kept 7 days).
+Emoji & Symbols has no settings in the file. Shortcuts are constants in `Sources/Squire/App/AppDelegate.swift`: `clipboardHotkey` (⇧⌘V), `snippetsHotkey` (none; set one to open the panel on the Snippets filter) and `emojiHotkey` (⌃⌘Space). Errors are logged to `~/.config/squire/error.log` (kept 7 days).
 
 ## Build Requirements
 
@@ -94,3 +116,11 @@ make install   # copies Squire.app to /Applications and opens it
 ```
 
 The first `make app` creates a self-signed code-signing certificate named `SquireDev` in your login keychain, so the Accessibility permission survives rebuilds. Without it the app is signed ad hoc and macOS may ask again after each build.
+
+## Emoji Data
+
+`Resources/emoji.json` is generated and committed. Emoji come from [emojibase-data](https://github.com/milesj/emojibase) (MIT). Other Symbols are whole Unicode blocks (arrows, math, currency, shapes…), named by [Unicode CLDR](https://cldr.unicode.org) annotations (Unicode License v3) where CLDR has them and by their Unicode names otherwise; `scripts/build_emoji_data.swift` adds Chinese names and keywords for the Mac key symbols and other common ones. Emoji this Mac can't draw yet are hidden. License texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which `make app` also copies into the app. To regenerate the data after bumping `EMOJIBASE_VERSION`/`EMOJIBASE_SHA1` or `CLDR_VERSION`/`CLDR_SHA1` in the Makefile:
+
+```bash
+make data
+```

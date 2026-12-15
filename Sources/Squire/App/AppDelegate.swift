@@ -1,5 +1,6 @@
 import AppKit
 import ClipboardCore
+import EmojiCore
 import SnippetCore
 import SquireKit
 
@@ -12,6 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     static let clipboardHotkey = KeyShortcut.character("v", [.shift, .command])
     /// The same panel opened on the Snippets filter; nil for none (Tab from ⇧⌘V gets there).
     static let snippetsHotkey: KeyShortcut? = nil
+    /// Emoji & Symbols picker. Also macOS's own Emoji & Symbols shortcut, which Carbon takes over
+    /// while Squire runs.
+    static let emojiHotkey = KeyShortcut(.space, [.control, .command])
 
     private var statusItem: NSStatusItem!
     private let statusMenu = NSMenu()
@@ -23,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private var clipboard: ClipboardFeature!
     private var snippets: SnippetFeature!
+    private var emoji: EmojiFeature!
     private var features: [Feature] = []
 
     private var clipboardPanel: SearchPanelController!
@@ -42,13 +47,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         clipboard = ClipboardFeature(problems: problems)
         snippets = SnippetFeature(problems: problems, keyTap: keyTap)
-        features = [clipboard, snippets]
+        emoji = EmojiFeature(problems: problems)
+        features = [clipboard, snippets, emoji]
         connectFeatures()
         setupClipboardPanel()
 
         reloadConfig(alert: true)
         clipboard.start()
         snippets.start()
+        emoji.start()
         registerHotkeys()
         checkAccessibility()
         refreshStatusIcon()
@@ -109,12 +116,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         // Pick up edits to config.json. If it is newly broken, this press is spent on the alert.
         guard reloadConfig(alert: true) else { return }
-        let context = PanelContext(
+        clipboardPanelHost.show()
+        clipboardPanel.prepareForShow(filter: filter, context: currentPanelContext())
+    }
+
+    private func toggleEmojiPicker() {
+        if emoji.isPickerVisible {
+            emoji.hidePicker()
+            return
+        }
+        guard reloadConfig(alert: true) else { return }
+        emoji.showPicker(context: currentPanelContext())
+    }
+
+    /// Captured as a panel opens: Squire's panels don't activate Squire, so the app in front is
+    /// the one a paste goes to.
+    private func currentPanelContext() -> PanelContext {
+        PanelContext(
             canPaste: PasteService.canPaste,
             targetAppName: NSWorkspace.shared.frontmostApplication?.localizedName
         )
-        clipboardPanelHost.show()
-        clipboardPanel.prepareForShow(filter: filter, context: context)
     }
 
     // MARK: - Hotkeys
@@ -122,6 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func registerHotkeys() {
         var bindings: [(KeyShortcut, String, () -> Void)] = [
             (Self.clipboardHotkey, "Clipboard & Snippets", { [weak self] in self?.toggleClipboardPanel(filter: nil) }),
+            (Self.emojiHotkey, "Emoji & Symbols", { [weak self] in self?.toggleEmojiPicker() }),
         ]
         if let snippetsHotkey = Self.snippetsHotkey {
             bindings.append((snippetsHotkey, "Snippets", { [weak self] in
@@ -142,8 +164,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Accessibility
 
-    /// Pasting and keyword expansion need Accessibility; without it Squire still records the
-    /// clipboard. Asks once at launch and notices the grant without a restart, as PhemeMurmur does.
+    /// Pasting (clipboard items, snippets, emoji) and keyword expansion need Accessibility; without
+    /// it Squire still records the clipboard. Asks once at launch and notices the grant without a restart, as PhemeMurmur does.
     private func checkAccessibility() {
         if PasteService.canPaste {
             features.forEach { $0.accessibilityGranted() }
@@ -268,6 +290,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         open.keyEquivalentModifierMask = Self.clipboardHotkey.modifiers
         menu.addItem(open)
+        let openEmoji = ActionMenuItem("Emoji & Symbols", symbol: "face.smiling", keyEquivalent: Self.emojiHotkey.menuKeyEquivalent) { [weak self] in
+            self?.toggleEmojiPicker()
+        }
+        openEmoji.keyEquivalentModifierMask = Self.emojiHotkey.modifiers
+        menu.addItem(openEmoji)
 
         let status = NSMenuItem(title: statusTitle, action: nil, keyEquivalent: "")
         status.image = PanelStyle.symbol(problems.problems.isEmpty ? Self.statusSymbol : "exclamationmark.triangle")

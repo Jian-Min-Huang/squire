@@ -8,13 +8,38 @@ DIST_DIR  = dist
 ARCH      = $(shell uname -m)
 ZIP_NAME  = $(APP_NAME)-macOS-$(ARCH).zip
 
-.PHONY: build app run clean icon install
+# Emoji & Symbols data source: pinned npm tarball, verified by its registry shasum.
+EMOJIBASE_VERSION = 18.0.0
+EMOJIBASE_SHA1    = a64ddfa7579ea27a90c0b7728ff8054bdab199eb
+EMOJIBASE_DIR     = .build/emojibase-data-$(EMOJIBASE_VERSION)
+EMOJIBASE_TGZ     = $(EMOJIBASE_DIR).tgz
+
+# Other Symbols names and keywords: CLDR annotations, pinned the same way.
+CLDR_VERSION = 49.0.0
+CLDR_SHA1    = f12f477e5f5180e44596853586169b1cd91ba1c8
+CLDR_DIR     = .build/cldr-annotations-full-$(CLDR_VERSION)
+CLDR_TGZ     = $(CLDR_DIR).tgz
+
+.PHONY: build app run clean icon install data
 
 build:
 	swift build -c release
 
 icon:
 	swift scripts/generate_icon.swift
+
+# Regenerates Resources/emoji.json. The result is committed, so normal builds need no network.
+data:
+	mkdir -p $(EMOJIBASE_DIR)
+	curl -fsSL -o $(EMOJIBASE_TGZ) https://registry.npmjs.org/emojibase-data/-/emojibase-data-$(EMOJIBASE_VERSION).tgz
+	echo "$(EMOJIBASE_SHA1)  $(EMOJIBASE_TGZ)" | shasum -a 1 -c -
+	tar -xzf $(EMOJIBASE_TGZ) -C $(EMOJIBASE_DIR)
+	mkdir -p $(CLDR_DIR)
+	curl -fsSL -o $(CLDR_TGZ) https://registry.npmjs.org/cldr-annotations-full/-/cldr-annotations-full-$(CLDR_VERSION).tgz
+	echo "$(CLDR_SHA1)  $(CLDR_TGZ)" | shasum -a 1 -c -
+	tar -xzf $(CLDR_TGZ) -C $(CLDR_DIR) package/annotations/en/annotations.json package/annotations/zh-Hant/annotations.json
+	swift scripts/build_emoji_data.swift $(EMOJIBASE_DIR)/package $(CLDR_DIR)/package Resources/emoji.json \
+		"emojibase-data $(EMOJIBASE_VERSION), CLDR $(CLDR_VERSION)"
 
 app: build
 	rm -rf $(APP_BUNDLE)
@@ -40,6 +65,8 @@ app: build
 		echo "Injected CFBundleVersion=$$COUNT"; \
 	fi
 	@if [ -f Resources/AppIcon.icns ]; then cp Resources/AppIcon.icns $(CONTENTS)/Resources/AppIcon.icns; fi
+	cp Resources/emoji.json $(CONTENTS)/Resources/emoji.json
+	cp THIRD_PARTY_NOTICES.md $(CONTENTS)/Resources/THIRD_PARTY_NOTICES.md
 	@bash scripts/ensure_signing_cert.sh "$(CERT_NAME)" || true
 	@if security find-certificate -c "$(CERT_NAME)" ~/Library/Keychains/login.keychain-db >/dev/null 2>&1; then \
 		codesign --force --deep --sign "$(CERT_NAME)" $(APP_BUNDLE); \
