@@ -1,7 +1,7 @@
 import AppKit
 import SquireKit
 
-/// One of Squire's features (Clipboard History, Snippets, Emoji & Symbols; later Voice). The app owns the
+/// One of Squire's features (Clipboard History, Snippets, Emoji & Symbols, Voice Input). The app owns the
 /// shared pieces (status menu, config.json, hotkeys, Accessibility, panels) and asks each feature
 /// for its part.
 ///
@@ -88,6 +88,13 @@ enum MenuStyle {
     /// The one chosen item in a single-choice submenu.
     static func selectedImage() -> NSImage? {
         PanelStyle.symbol("circle.inset.filled", color: .systemGreen)
+    }
+
+    /// Each item's mark in a multi-select submenu (Voice Commands).
+    static func checkboxImage(checked: Bool) -> NSImage? {
+        checked
+            ? PanelStyle.symbol("checkmark.square.fill", color: .systemGreen)
+            : PanelStyle.symbol("square")
     }
 
     static func infoImage() -> NSImage? {

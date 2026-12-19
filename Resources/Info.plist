@@ -20,5 +20,9 @@
     <true/>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Squire records your voice while voice input is on, to transcribe it.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Squire uses on-device speech recognition to transcribe your recordings locally.</string>
 </dict>
 </plist>

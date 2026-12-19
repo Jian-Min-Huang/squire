@@ -1,7 +1,7 @@
 # 技術架構
 
 - Squire 是四個功能的集合體：語音輸入、Emoji Picker、歷史剪貼簿、Snippet。
-- 這一版完成後三個：Emoji Picker 在 M4 從 `~/GitHub/jianminhuang/emoji-picker` 併入，選單上叫 Emoji & Symbols（§8）。語音輸入目前仍是獨立 App：`~/GitHub/purefuncinc/PhemeMurmur`。
+- 四個都已併入：Emoji Picker 在 M4 從 `~/GitHub/jianminhuang/emoji-picker` 併入，選單上叫 Emoji & Symbols（§8）；語音輸入在 M5 從 `~/GitHub/purefuncinc/PhemeMurmur` 併入，選單上叫 Voice Input（§9）。
 - 慣例沿用這兩個專案（emoji-picker 的 `docs/architecture.md` §1 有對照表）。
 
 ## 0. 已定案
@@ -20,15 +20,19 @@
 | Emoji 的 Return | 一律貼上，跟 ⇧⌘V 一樣（2026-12-15 移除 primary action 的決定）；不帶 `primary-action`，也拿掉 ⌘↵ 複製。⌘K 裡的 Copy Unicode、Copy All Emoji in 分區是另一種動作，保留 |
 | Emoji 貼上後的剪貼簿 | 跟 snippet 一樣當成「打字」：600ms 後還原原本的剪貼簿，不進歷史剪貼簿。emoji-picker 原本會把 emoji 留在剪貼簿 |
 | Emoji 資料存放 | 釘選、自訂關鍵字放 `~/.config/squire/emoji-user-data.json`（可同步）；frecency 放 Application Support 的 `emoji-usage.json`，跟 snippet 的 library／usage 同樣拆法，同步時不會每貼一次就變動 |
-| 單元測試 | 先不寫（同 emoji-picker 的決定）；驗證方式見 §9 |
+| 語音輸入入口 | 沿用 PhemeMurmur：單獨按一個修飾鍵（預設 Right Shift）開始、再按一次停止並貼上，Esc 取消。掛在共用的 `KeyEventTap`，不另開 event tap。鍵可以在 config.json 和選單換，不像其他功能的快速鍵寫成原始碼常數 |
+| 語音輸入設定 | config.json 的 `voice` 區段，key 與 PhemeMurmur 的 config.json 完全相同，第一次啟動時整份搬進來（§9） |
+| 轉出的文字 | 照 PhemeMurmur 留在剪貼簿，也進歷史剪貼簿，不還原：轉錄要時間、可能要錢，貼錯地方時能從 ⇧⌘V 找回來。跟 snippet、emoji 當成「打字」不同 |
+| API key | 登入鑰匙圈，service 改成 `com.jianminhuang.Squire`；找不到時從 PhemeMurmur 的 `com.purefuncinc.PhemeMurmur` 複製一份（§9） |
+| 單元測試 | 先不寫（同 emoji-picker 的決定）；驗證方式見 §10 |
 
 ## 1. 與兄弟專案的差異
 
 | 項目 | emoji-picker | Squire |
 | --- | --- | --- |
-| Target | `Core` ＋ App | `SquireKit`（共用）＋ 每個功能一個 Foundation-only Core（`ClipboardCore`、`SnippetCore`）＋ App |
+| Target | `Core` ＋ App | `SquireKit`（共用）＋ 每個功能一個 Foundation-only Core（`ClipboardCore`、`SnippetCore`、`EmojiCore`、`VoiceCore`）＋ App |
 | 熱鍵 | Carbon，一組 | Carbon，可註冊多組（signature `'SQUR'`），每個功能一組 |
-| 鍵盤監聽 | 無 | 共用一個 listen-only `KeyEventTap`（Snippet 關鍵字用；之後語音輸入的單一修飾鍵熱鍵也可以掛上來） |
+| 鍵盤監聽 | 無 | 共用一個 listen-only `KeyEventTap`：Snippet 關鍵字、語音輸入的單一修飾鍵熱鍵與 Esc |
 | 資料檔 | 一個 user-data.json | `JSONFileStore<T>`：通用、延遲 300ms 存檔、偵測外部修改重讀、讀不懂的檔案絕不覆寫 |
 | 面板 | emoji 網格 | 可重用的 `SearchPanelController`＋`ListSource` 協定（清單＋詳細資訊＋動作）；併入的 emoji 網格保留自己的 controller，共用 `SquirePanel`／`PanelHost` |
 | 問題回報 | 狀態列一行 | `ProblemCenter`：依 context 收集，狀態列圖示變橘色三角形，寫入 error.log |
@@ -36,10 +40,10 @@
 ## 2. 目錄結構
 
 ```
-Package.swift            5 個 target
+Package.swift            6 個 target
 Makefile                 build / app / run / install / clean / icon / data
 THIRD_PARTY_NOTICES.md   emojibase（MIT）、CLDR（Unicode License v3）授權全文，也會複製進 .app
-Resources/               Info.plist、AppIcon、emoji.json（make data 產生，已 commit）
+Resources/               Info.plist（含麥克風、語音辨識的用途說明）、AppIcon、emoji.json（make data 產生，已 commit）
 scripts/                 ensure_signing_cert.sh、generate_icon.swift、build_emoji_data.swift
 docs/research/           raycast-emoji-search.md（emoji-picker 時期對 Raycast 的調查）
 Sources/
@@ -50,6 +54,8 @@ Sources/
                          SnippetImport、SnippetSettings
   EmojiCore/             EmojiCatalog、SkinTone、EmojiSearch、EmojiSectionBuilder（EmojiFilter）、
                          GridNavigation、EmojiUserData（EmojiUsage、EmojiPickerImport）
+  VoiceCore/             VoiceSettings（ProviderType、HotkeyKey、PhemeMurmurImport）、VoiceCommand、
+                         TranscriptionProvider、OpenAIProvider、FallbackProvider、TranscriptionService
   Squire/
     main.swift
     App/                 AppDelegate、AppConfig、Feature（Feature 協定、ProblemCenter、ActionMenuItem、MenuStyle）
@@ -58,29 +64,30 @@ Sources/
     Features/Clipboard/  ClipboardFeature、ClipboardMonitor、ClipboardImageStore、ClipboardListSource
     Features/Snippets/   SnippetFeature、SnippetExpander、SnippetEditor、SnippetListSource
     Features/Emoji/      EmojiFeature、EmojiPickerController、EmojiCommand、EmojiItem、EmojiRenderSupport
+    Features/Voice/      VoiceFeature、VoiceHotkey、AudioRecorder、AppleSpeechProvider、Keychain
 ```
 
 ## 3. 擴充：併入其他功能
 
-這一版的切分是為了讓另外兩個功能搬進來時不用改動現有功能。Emoji Picker 已照這個做法併入（M4，見 §8），語音輸入照同樣步驟：
+這一版的切分是為了讓另外兩個功能搬進來時不用改動現有功能。Emoji Picker（M4，§8）與語音輸入（M5，§9）都照這個做法併入，之後的新功能也一樣：
 
 1. **Core**：新增 `VoiceCore`／`EmojiCore` target（Foundation-only，依賴 `SquireKit`），直接搬原專案的 Core。設定檔解析、ErrorLog、Frecency、TextNormalizer 改用 `SquireKit` 的版本。
 2. **Feature**：在 `Features/<名稱>/` 實作 `Feature` 協定（選單標題、圖示、子選單、摘要、`accessibilityGranted()`、`willTerminate()`），加進 `AppDelegate.features`。功能之間只透過 AppDelegate 接的 closure 溝通（例如 Clipboard 的 Save as Snippet 開 snippet 編輯器），彼此不認識對方的型別。
-3. **快速鍵**：在 `AppDelegate.registerHotkeys` 加一組。Emoji Picker 的 ⌃⌘Space（Carbon）就是這樣加的；PhemeMurmur 的單一修飾鍵熱鍵用 `KeyEventTap` 的 `.flagsChanged` 事件實作，不必再開第二個 event tap。
-4. **設定**：`AppConfig` 加一個區段（例如 `"voice": {...}`），沿用嚴格解析與 `JSONEdit` 寫回。Emoji 拿掉 `primary-action` 後沒有設定，所以沒有 `emoji` 區段。
+3. **快速鍵**：在 `AppDelegate.registerHotkeys` 加一組。Emoji Picker 的 ⌃⌘Space（Carbon）就是這樣加的；語音輸入的單一修飾鍵 Carbon 註冊不了，改由 `VoiceHotkey` 看 `KeyEventTap` 的 `.flagsChanged` 事件，不必再開第二個 event tap。
+4. **設定**：`AppConfig` 加一個區段（例如 `"voice": {...}`），沿用嚴格解析與 `JSONEdit` 寫回。Emoji 拿掉 `primary-action` 後沒有設定，所以沒有 `emoji` 區段。功能透過 AppDelegate 給的 closure 改設定檔（`editConfig`），改完由 AppDelegate 重讀、再 `apply` 回功能。
 5. **面板**：
    - 清單型功能可以實作 `ListSource`，直接用 `SearchPanelController`。
    - Emoji 是網格，保留自己的 controller（`EmojiPickerController`），只共用 `SquirePanel`／`PanelHost`（不搶焦點的浮動面板、IME 相容的鍵盤處理）。
 6. **資料遷移**：
    - emoji-picker 的 `~/.config/emoji-picker/user-data.json` 在首次啟動時匯入（§8）。
-   - PhemeMurmur 的 config 也一樣。
+   - PhemeMurmur 的 config.json 在首次啟動時變成 `voice` 區段，Keychain 裡的 API key 用到時複製一份（§9）。
    - 搬移時保留原檔不刪。
 
 ## 4. 資料檔
 
 | 檔案 | 內容 | 權限 |
 | --- | --- | --- |
-| `~/.config/squire/config.json` | `clipboard.retention-days`（1–3650，預設 30）、`clipboard.ignored-apps`、`snippets.auto-expand`（預設 true） | 一般 |
+| `~/.config/squire/config.json` | `clipboard.retention-days`（1–3650，預設 30）、`clipboard.ignored-apps`、`snippets.auto-expand`（預設 true）、`voice.providers`、`voice.prompt-templates`、`voice.hotkey`、`voice.prefix`、`voice.voice-commands`（§9） | 一般 |
 | `~/.config/squire/snippets.json` | `{version: 1, snippets: [{id, name, keyword, text, pinned, created, modified}]}`；手改時只有 name、text 必填，缺 id 會自動補 | 一般 |
 | `~/.config/squire/error.log` | 保留 7 天 | 一般 |
 | `~/Library/Application Support/Squire/clipboard-history.json` | `{version: 1, items: [{id, type, text/image/files, pinned, first-copied, last-copied, copy-count, source-app}]}` | 0600 |
@@ -88,6 +95,8 @@ Sources/
 | `~/Library/Application Support/Squire/snippet-usage.json` | 每個 snippet 的 frecency、use-count、last-used | 0600 |
 | `~/.config/squire/emoji-user-data.json` | `{pinned: [...], custom-keywords: {emoji: [...]}}`，key 都是不含膚色的原 emoji | 一般 |
 | `~/Library/Application Support/Squire/emoji-usage.json` | `{frecency: {emoji: 日期}}` | 0600 |
+| 登入鑰匙圈，service `com.jianminhuang.Squire` | 每個 OpenAI provider 的 API key，account 是 provider 名稱；config.json 不放 key | 鑰匙圈 |
+| `$TMPDIR/squire-voice-recording.wav` | 錄音，16 kHz 單聲道；轉錄完（或取消、結束時）刪除 | 暫存 |
 | `Resources/emoji.json` → `Contents/Resources/` | 1,923 個 emoji 加 1,326 個 Other Symbols，703 KB，一行一筆；`make data` 產生（§8） | 唯讀 |
 
 ## 5. 剪貼簿紀錄規則
@@ -230,7 +239,70 @@ Carbon `RegisterEventHotKey` 會在按鍵送到前景 App 之前吞掉它，所�
   - 設定與 error.log 在 `~/.config/squire`。
   - 選單列的數量提示在 Emoji & Symbols 子選單。
 
-## 9. 測試（暫緩）與驗證方式
+## 9. 語音輸入（Voice Input）
+
+從 PhemeMurmur 併入（2026-12-20）。錄音、轉錄、後處理、貼上的行為照舊；這裡記下現在的樣子與併入時改了什麼。
+
+### 流程（`VoiceFeature`）
+
+```text
+idle --[熱鍵]--> recording --[熱鍵]--> transcribing --[完成]--> 貼上 --> idle
+                           --[Esc]--> idle
+```
+
+- **熱鍵**（`VoiceHotkey`）：
+  - `voice.hotkey` 是 `right-shift`（預設）、`right-option`、`right-control`、`right-command` 或 `fn`，單獨按下那個修飾鍵就切換；0.4 秒內的重複按壓只算一次。
+  - 比對 `KeyEventTap` 的 `.flagsChanged`：keyCode 相同且修飾鍵 flag 存在才算按下（放開時 flag 已經沒了）。
+  - 只聽不攔，按鍵照樣送到前景 App，所以用 Right Shift 打大寫字母也會觸發（跟 PhemeMurmur 一樣）。Esc 只在錄音中有作用，也照樣送出。
+  - Squire 的 alert 開著時不開始錄音：event tap 也看得到在 alert 裡打的字，在 API key 欄位用 Right Shift 打大寫會觸發。
+- **錄音**（`AudioRecorder`）：`AVAudioEngine` tap 轉成 16 kHz 單聲道寫成 WAV。不到 0.5 秒的不送出，狀態列顯示 Too short 並閃橘色 3 秒。
+- **轉錄**：
+  1. `provider.transcribe`；回傳 `__SILENCE__`（沒講話）就不貼。
+  2. `VoiceCommandProcessor`：在後處理之前跑，觸發詞還在，範本的 `prompt` 拿到的是已經換行、編號好的文字。
+  3. 範本有 `prompt` 時 `postProcess`。
+  4. 加上 `prefix`，`PasteService.paste` 貼上，文字留在剪貼簿（§0）。
+- **音效**照舊：開始 Glass、停止 Bottle、取消 Funk。
+- **狀態列**：錄音中是紅色錄音鈕、轉錄中是藍色對話框，蓋過其他狀態；選單的 Status 行同步顯示。
+
+### Provider 與範本
+
+- **種類由名稱決定**：`"Apple"` 是 macOS 26 的 `SpeechAnalyzer`（裝置上、免 key，第一次用某語言時下載模型）；其他名稱都是 OpenAI 帳號，key 以該名稱存在鑰匙圈，可以並存多組。
+- **OpenAI**：轉錄 `gpt-transcribe`，後處理 `gpt-5.6-luna`（reasoning effort low），寫死在 `OpenAIProvider`。`language` 是 `zh` 時兩家都把簡體轉成繁體。`FallbackProvider` 在 429／503 時讓該模型冷卻 60 秒。
+- **範本**：`language`（ISO-639-1，省略就自動偵測）、`prompt`（有的話用 LLM 後處理，只有 OpenAI 能跑）。
+  - 選單上有 `prompt` 的範本標 (OpenAI only)，Apple 時變灰；選了這種範本時 Apple 變灰。
+  - 手改成這種組合會在解析 config.json 時擋下，路徑是 `voice.prompt-templates`。PhemeMurmur 是在 AppDelegate 擋；移到 `VoiceSettings` 之後，Squire 照一般規則保留上一份能用的設定。
+- **沒標 `active` 時**：provider 用名稱排序的第一個；範本用 `zh_TW`，不存在就自動偵測語言、不後處理。
+- **Voice Commands**：`new-line` 換一行、`blank-line` 空一行、`divider` 分隔線、`numbered-points` 第一點…第十點，各自開關，預設全關。選單是多選。
+- **沒有 key 就按熱鍵**：直接跳出 API key 輸入框、不錄音。PhemeMurmur 會錄完才收到 401。
+
+### 設定（`voice` 區段，`VoiceSettings`）
+
+- 跟其他區段一樣每個 key 都可以省略，省略就用預設值：Apple（active）＋ OpenAI、三個範本（zh_TW、zh_TW-en_US、zh_TW-Cleanup，prompt 與 PhemeMurmur 的預設相同）、Right Shift、沒有 prefix、沒有 voice commands。
+  - PhemeMurmur 規定 `providers` 必填、`prompt-templates` 省略就是空的；現在省略都用預設值，但 `"providers": {}` 仍然是錯誤。
+- 其他檢查照 PhemeMurmur：不認識的 key、型別錯誤、不支援的 hotkey、`voice-commands` 裡不認識或重複的項目（舊的 `true`／`false` 會提示新寫法）、同一區段多個 `active`。
+- **選單寫回**：跟其他功能一樣先寫 config.json 再讀回來，PhemeMurmur 是先改記憶體再寫檔。
+  - provider、範本：`JSONEdit.markingActive` 把 `active` 移過去。它就是 PhemeMurmur 的 `activatingEntry`，改成可以指定巢狀路徑。
+  - hotkey、voice commands：`JSONEdit.setting`。
+- **重讀**：按熱鍵開始錄音前重讀 config.json。檔案壞掉時第一次按只跳出警告，之後照上一份能用的設定錄音；PhemeMurmur 是壞掉就不錄。
+
+### 從 PhemeMurmur 搬過來
+
+- **設定**（`AppConfig.addVoiceSectionIfNeeded`）：
+  - 啟動時 config.json 沒有 `voice` 區段，就把 `~/.config/pheme-murmur/config.json` 原文整份放進去（key 完全相同），接在最後一個區段後面，縮排跟著 config.json（`JSONEdit.appending`）。
+  - 沒有 PhemeMurmur 的設定就放預設區段，讓選單有項目可以標 `active`。
+  - PhemeMurmur 的設定不合法也照樣放進去，由一般的設定錯誤流程指出問題，不會弄丟使用者的 prompt。
+  - 原檔不動。使用者刪掉 `voice` 區段的話，下次啟動會再放一次。
+- **API key**（`Keychain`）：
+  - service 改成 `com.jianminhuang.Squire`。某個 provider 在 Squire 這邊沒有 key 時，讀一次 PhemeMurmur 的 `com.purefuncinc.PhemeMurmur`（別的 App 的項目，macOS 會問一次），讀到就存一份到 Squire 的 service，原項目不動。
+  - 拒絕或讀不到時寫進 error.log，這次執行期間不再問。
+  - key 在套用設定時讀（建立 provider 時），所以這個詢問出現在第一次啟動。
+- **麥克風**：Squire 是另一個 App，要重新授權。
+  - 第一次按熱鍵時先要求權限，這次不錄音；被拒絕時狀態列說明要去哪裡打開，不會錄一段靜音送出。PhemeMurmur 是直接開始錄。
+  - Info.plist 加了 `NSMicrophoneUsageDescription`、`NSSpeechRecognitionUsageDescription`。
+- **錯誤**：錄音開始失敗、轉錄失敗、沒有麥克風權限記成 `voice` 問題（狀態列變橘色、寫 error.log），下次成功開始錄音時清除。PhemeMurmur 只閃 3 秒。錄音太短仍然只閃。
+- **改用 Squire 的**：狀態列圖示、About、Launch at Login、Open Configs & Logs Folder、error.log（`~/.config/squire/error.log`）。錄音暫存檔改名為 `squire-voice-recording.wav`。
+
+## 10. 測試（暫緩）與驗證方式
 
 - 使用者決定先不寫測試。之後要加的話，做法和 emoji-picker `docs/architecture.md` §6 相同：Command Line Tools 只有 Swift Testing，需要指定 framework 路徑。
 - 本次用兩個暫時的驗證程式（不放進 repo），在 scratchpad 用 symlink 引用 `Sources/`：
@@ -255,18 +327,32 @@ Carbon `RegisterEventHotKey` 會在按鍵送到前景 App 之前吞掉它，所�
      - 33 項檢查，在假的 HOME 下執行 `EmojiFeature` 與 `EmojiPickerController`，不顯示視窗、不貼上也不複製（context 設成沒有輔助使用權限）。
      - 涵蓋：第一次啟動的匯入；`start()` 約 100 ms（1,914 emoji、1,320 符號，隱藏 15 筆）；底部名稱與提示；`heart`、`台灣`、`:joy:`、`cmd`；沒有權限時 Return 關面板並要求授權、不記使用；⌘.、⌥⌘↑、⌘E（模擬注音鍵盤的 ㄍ）、關鍵字儲存與去重、編輯中 ⌘C 留給輸入框；Esc 兩段；Tab／⇧Tab；檔案寫入位置與 0600／0700 權限；舊檔沒被改；第二次啟動不再匯入。
      - 全部通過，並截圖確認空查詢、搜尋、關鍵字編輯、Other Symbols 四種畫面。
-  - ⌘K 選單、⌘P 分類選單會進入選單迴圈，Copy Unicode 會改到真的剪貼簿，這三項沒有自動驗證。⌘K 選單按 Return 跳到 Paste 只有實體按鍵會發生，用 `NSApp.postEvent` 送的按鍵重現不了，只能手動確認（§11）。
-- 沒有自動驗證、必須手動確認的項目見 §11。
+  - ⌘K 選單、⌘P 分類選單會進入選單迴圈，Copy Unicode 會改到真的剪貼簿，這三項沒有自動驗證。⌘K 選單按 Return 跳到 Paste 只有實體按鍵會發生，用 `NSApp.postEvent` 送的按鍵重現不了，只能手動確認（§12）。
+- M5（語音輸入）同樣用兩個驗證程式（2026-12-20）：
+  1. **Core 對照**：
+     - 113 項檢查，把 `VoiceCore` 和 PhemeMurmur 原本的 `PhemeMurmurCore` 放進同一個程式比對。
+     - 解析：使用者實際的 PhemeMurmur config、PhemeMurmur 的預設 config，加上 24 種手改情境（沒標 active、不認識的 key、錯的 hotkey、舊的 `voice-commands: true`、重複或不認識的 command、空的 providers、兩個 active、型別錯誤…），解析結果與錯誤訊息都相同。
+     - 刻意不同的地方另外檢查：Apple＋prompt 改在解析時擋、JSON 語法錯誤的措辭、省略 providers／prompt-templates 時用預設值、巢狀在 config.json 裡時錯誤路徑從 `voice.` 開始。
+     - 搬移：使用者實際的 Squire config 加上 PhemeMurmur config，其他區段一字不變，`voice` 與原檔內容相同，再搬一次會被拒絕。
+     - 選單寫回：每個 provider、範本的 `active`，以及 16 種 voice-commands 組合，`JSONEdit` 的結果與 PhemeMurmur 的編輯函式（放進 `voice` 之後）逐位元組相同。
+     - Voice commands 16 種組合的輸出相同；OpenAI、Fallback provider 等四個檔案原樣照搬（diff 相同）。
+  2. **App 層**：
+     - 40 項檢查，在假的 HOME 下執行 `AppConfig` 與 `VoiceFeature`。Keychain 換成假的，不碰登入鑰匙圈、不跳詢問；不錄音、不建立 event tap。
+     - 四種啟動情境：已有 Squire 與 PhemeMurmur、全新使用者、沒有 PhemeMurmur、config.json 壞掉。
+     - 選單：標題、選取標記、Apple 時範本變灰、選了有 prompt 的範本時 Apple 變灰與提示；切換 provider、範本、hotkey、voice commands 都寫進 config.json 並讀回；手改成 Apple＋prompt 時保留上一份設定並指出路徑。
+     - 全部通過。
+  - 錄音、轉錄、貼上、熱鍵事件、麥克風授權、鑰匙圈搬移需要實機與權限，列在 §12。
+- 沒有自動驗證、必須手動確認的項目見 §12。
 
-## 10. 里程碑
+## 11. 里程碑
 
-1. ✅ **M1 Core**：SquireKit、ClipboardCore、SnippetCore，自動驗證見 §9。
-2. ✅ **M2 App**：面板、剪貼簿監聽、圖片、Snippet 編輯器、關鍵字展開、匯入匯出、選單列、設定檔。`swift build`（debug／release）零警告，離屏渲染驗證見 §9。
-3. ⏳ **M3 手動驗證**：見 §11，需要實機與輔助使用權限。
-4. ⏳ **M4 併入 Emoji Picker**：程式與自動驗證完成（2026-12-15，見 §8、§9），手動驗證見 §11。
-5. **M5 併入語音輸入**（PhemeMurmur，做法見 §3）。
+1. ✅ **M1 Core**：SquireKit、ClipboardCore、SnippetCore，自動驗證見 §10。
+2. ✅ **M2 App**：面板、剪貼簿監聽、圖片、Snippet 編輯器、關鍵字展開、匯入匯出、選單列、設定檔。`swift build`（debug／release）零警告，離屏渲染驗證見 §10。
+3. ⏳ **M3 手動驗證**：見 §12，需要實機與輔助使用權限。
+4. ⏳ **M4 併入 Emoji Picker**：程式與自動驗證完成（2026-12-15，見 §8、§10），手動驗證見 §12。
+5. ⏳ **M5 併入語音輸入**：程式與自動驗證完成（2026-12-20，見 §9、§10），手動驗證見 §12。
 
-## 11. 手動驗證清單
+## 12. 手動驗證清單
 
 - [x] `make app` 建立 `SquireDev` 憑證並簽章；開啟後授權輔助使用
 - [x] Alfred 關閉 Clipboard History 與 Snippets 後，⇧⌘V 開啟 Squire 面板（Alfred 沒關時兩者會搶 ⇧⌘V）
@@ -305,3 +391,18 @@ Carbon `RegisterEventHotKey` 會在按鍵送到前景 App 之前吞掉它，所�
 - [ ] ⌥⇧⌘C 後 ⌘V 貼出 `U+1F44D`，⇧⌘V 歷史有這一筆
 - [ ] ⇧⌘V 面板開著時按 ⌃⌘Space，換成 emoji 面板；反過來也一樣
 - [ ] 選單列 Emoji & Symbols 子選單顯示「Emoji: 1914, Symbols: 1320」，滑鼠移上去顯示資料來源與隱藏數量
+
+### M5 Voice Input
+
+- [ ] 結束 PhemeMurmur 並關掉它的 Launch at Login，`make install` 後啟動 Squire：config.json 最後多了 `voice` 區段，內容就是 PhemeMurmur 的設定；`~/.config/pheme-murmur/` 沒被改
+- [ ] 第一次啟動時 macOS 問 Squire 能不能使用鑰匙圈項目 `com.purefuncinc.PhemeMurmur`：允許後鑰匙圈存取多了 service `com.jianminhuang.Squire`、帳號 `OpenAI` 的項目，PhemeMurmur 的還在；重開 Squire 不再問
+- [ ] 第一次按 Right Shift：跳出麥克風授權，這次不錄音；允許後再按，聽到 Glass，狀態列變紅色錄音鈕
+- [ ] 講一段中文再按 Right Shift：Bottle、藍色，然後貼到前景 App，開頭是 `🗣️ `；⇧⌘V 最上面就是這段文字
+- [ ] 講「第一點 買牛奶 第二點 寄信」：變成編號清單（Voice Commands 開著時）
+- [ ] 錄音中按 Esc：Funk，不貼上；只按一下就停（不到 0.5 秒）：狀態列閃橘色 3 秒，選單 Status 顯示 Too short
+- [ ] Voice Input → Provider 換 Apple：config.json 的 `active` 移過去；Prompt 裡標 (OpenAI only) 的變灰；用 Apple 轉錄一次（第一次可能要下載語言模型）
+- [ ] 換回 OpenAI，Prompt 選 zh_TW-en_US：講中文、貼出英文
+- [ ] Hotkey 換成 Right Option：Right Shift 不再觸發，Right Option 會
+- [ ] 關掉網路再轉錄：狀態列變橘色，error.log 有 `context=voice`；下次開始錄音時恢復
+- [ ] 在系統設定關掉 Squire 的麥克風權限再按熱鍵：不錄音，選單 Status 說明要去哪裡打開
+- [ ] Provider 選一個還沒有 key 的 OpenAI 帳號（例如 `OpenAI (Demo)`）：跳出 API key 輸入框；在輸入框用 Right Shift 打大寫字母不會開始錄音；取消後仍是原本的 provider

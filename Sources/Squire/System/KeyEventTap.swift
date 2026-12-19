@@ -3,7 +3,7 @@ import AppKit
 import CoreGraphics
 
 /// A listen-only event tap on every key press and click in the session, shared by features that
-/// watch typing: snippet keywords now, Voice's modifier-key toggle later. It only observes; events
+/// watch typing: snippet keywords and voice input's modifier-key toggle. It only observes; events
 /// always continue to their app. Needs Accessibility (the same permission as pasting); `start()`
 /// fails until it is granted.
 @MainActor

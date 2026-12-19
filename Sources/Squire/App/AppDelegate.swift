@@ -3,6 +3,7 @@ import ClipboardCore
 import EmojiCore
 import SnippetCore
 import SquireKit
+import VoiceCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -28,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var clipboard: ClipboardFeature!
     private var snippets: SnippetFeature!
     private var emoji: EmojiFeature!
+    private var voice: VoiceFeature!
     private var features: [Feature] = []
 
     private var clipboardPanel: SearchPanelController!
@@ -48,14 +50,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clipboard = ClipboardFeature(problems: problems)
         snippets = SnippetFeature(problems: problems, keyTap: keyTap)
         emoji = EmojiFeature(problems: problems)
-        features = [clipboard, snippets, emoji]
+        voice = VoiceFeature(problems: problems, keyTap: keyTap)
+        features = [clipboard, snippets, emoji, voice]
         connectFeatures()
         setupClipboardPanel()
 
+        AppConfig.createDefaultIfNeeded()
+        AppConfig.addVoiceSectionIfNeeded()
         reloadConfig(alert: true)
         clipboard.start()
         snippets.start()
         emoji.start()
+        voice.start()
         registerHotkeys()
         checkAccessibility()
         refreshStatusIcon()
@@ -77,6 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         snippets.onChangeAutoExpand = { [weak self] enabled in
             self?.saveSetting([SnippetSettings.section, SnippetSettings.CodingKeys.autoExpand.rawValue], json: "\(enabled)")
         }
+        voice.editConfig = { [weak self] edit in self?.editConfig(edit) }
+        voice.reloadConfig = { [weak self] in self?.reloadConfig(alert: true) ?? true }
+        voice.onStatusChange = { [weak self] in self?.refreshStatusIcon() }
         // Typing a keyword into Squire's own windows (the snippet editor's Keyword field, the
         // panel's search field) mustn't expand it. Ask whether one of them has keyboard focus,
         // not whether Squire is active: a menu bar app's window can take the keyboard without
@@ -164,8 +173,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Accessibility
 
-    /// Pasting (clipboard items, snippets, emoji) and keyword expansion need Accessibility; without
-    /// it Squire still records the clipboard. Asks once at launch and notices the grant without a restart, as PhemeMurmur does.
+    /// Pasting (clipboard items, snippets, emoji), keyword expansion and the voice input hotkey
+    /// need Accessibility; without it Squire still records the clipboard. Asks once at launch and
+    /// notices the grant without a restart.
     private func checkAccessibility() {
         if PasteService.canPaste {
             features.forEach { $0.accessibilityGranted() }
@@ -186,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.accessibilityPollTimer = nil
                 self.features.forEach { $0.accessibilityGranted() }
                 self.refreshStatusIcon()
-                print("Accessibility granted. Paste and keyword expansion enabled.")
+                print("Accessibility granted. Paste, keyword expansion and voice input enabled.")
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -218,6 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         config = parsed
         clipboard.apply(parsed.clipboard)
         snippets.apply(parsed.snippets)
+        voice.apply(parsed.voice)
         return true
     }
 
@@ -251,8 +262,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Menu choices are written to config.json and then read back, so the file stays the single
     /// source of truth.
     private func saveSetting(_ keyPath: [String], json value: String) {
-        guard AppConfig.save(keyPath, json: value) else {
-            let reason = problems.message(for: "config") ?? "config.json can't be read or isn't a JSON object"
+        editConfig { JSONEdit.setting(keyPath, to: value, in: $0) }
+    }
+
+    private func editConfig(_ edit: (String) -> String?) {
+        guard AppConfig.edit(edit) else {
+            let reason = problems.message(for: "config") ?? "config.json can't be read, isn't a JSON object, or lacks the section being changed"
             showConfigAlert("Can't save the change. \(reason)")
             return
         }
@@ -333,23 +348,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private var statusTitle: String {
+        if let activity = voice?.activityLine {
+            return "Status: \(activity)"
+        }
         if let problem = problems.problems.first {
             return "Status: Error: \(Self.truncate(problem.message))"
         }
         if !PasteService.canPaste {
-            return "Status: Grant Accessibility to paste"
+            return "Status: Grant Accessibility to paste and dictate"
+        }
+        if let notice = voice?.notice {
+            return "Status: \(notice)"
         }
         return "Status: Ready"
     }
 
+    /// Recording and transcribing show over everything else; then any problem.
     private func refreshStatusIcon() {
         guard let button = statusItem?.button else { return }
-        let hasProblem = !problems.problems.isEmpty
+        let symbol: (name: String, color: NSColor?)
+        if let voiceIcon = voice?.statusIcon {
+            symbol = (voiceIcon.symbol, voiceIcon.color)
+        } else if !problems.problems.isEmpty {
+            symbol = ("exclamationmark.triangle", .systemOrange)
+        } else {
+            symbol = (Self.statusSymbol, nil)
+        }
         let sizeConfig = NSImage.SymbolConfiguration(pointSize: 16, weight: .regular, scale: .medium)
-        let config = hasProblem ? sizeConfig.applying(NSImage.SymbolConfiguration(paletteColors: [.systemOrange])) : sizeConfig
-        let name = hasProblem ? "exclamationmark.triangle" : Self.statusSymbol
-        if let image = NSImage(systemSymbolName: name, accessibilityDescription: "Squire")?.withSymbolConfiguration(config) {
-            image.isTemplate = !hasProblem
+        let config = symbol.color.map { sizeConfig.applying(NSImage.SymbolConfiguration(paletteColors: [$0])) } ?? sizeConfig
+        if let image = NSImage(systemSymbolName: symbol.name, accessibilityDescription: "Squire")?.withSymbolConfiguration(config) {
+            image.isTemplate = symbol.color == nil
             button.image = image
             button.title = ""
         } else {

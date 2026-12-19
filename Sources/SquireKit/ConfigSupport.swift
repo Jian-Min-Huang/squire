@@ -76,6 +76,17 @@ extension Decoder {
             throw DecodingError.dataCorruptedError(forKey: first, in: container, debugDescription: "unknown key")
         }
     }
+
+    /// Decodes a string that must be one of `T`'s raw values, listing the allowed ones when it isn't.
+    public func decodeCase<T: RawRepresentable & CaseIterable>(of _: T.Type) throws -> T where T.RawValue == String {
+        let container = try singleValueContainer()
+        let raw = try container.decode(String.self)
+        guard let value = T(rawValue: raw) else {
+            let allowed = T.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ")
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "\"\(raw)\" is not one of \(allowed)")
+        }
+        return value
+    }
 }
 
 extension KeyedDecodingContainer {
@@ -120,6 +131,93 @@ public enum JSONEdit {
             objectStart = member.value.lowerBound
         }
         return nil
+    }
+
+    /// Returns `content` with `"active": true` on the `name` entry of the object at `path` and the
+    /// `active` key removed from its siblings, for sections where one entry is the chosen one
+    /// (`voice.providers`). Returns nil when the entry isn't an object at that path.
+    public static func markingActive(_ name: String, in path: [String], of content: String) -> String? {
+        var bytes = Array(content.utf8)
+        guard (try? JSONSerialization.jsonObject(with: Data(bytes))) is [String: Any] else { return nil }
+        let scanner = JSONScanner(bytes: bytes)
+        var sectionStart = scanner.skipWhitespace(0)
+        for key in path {
+            guard let member = scanner.members(ofObjectAt: sectionStart)?.last(where: { $0.key == key }) else { return nil }
+            sectionStart = member.value.lowerBound
+        }
+        guard let entries = scanner.members(ofObjectAt: sectionStart),
+              let target = entries.last(where: { $0.key == name }),
+              scanner.members(ofObjectAt: target.value.lowerBound) != nil
+        else { return nil }
+
+        var edits: [(range: Range<Int>, text: String)] = []
+        for entry in entries {
+            guard let fields = scanner.members(ofObjectAt: entry.value.lowerBound) else { continue }
+            let index = fields.firstIndex { $0.key == "active" }
+            if entry.keyStart == target.keyStart {
+                if let index {
+                    edits.append((fields[index].value, "true"))
+                } else {
+                    // Prepend, reusing the whitespace after `{` so single- and multi-line entries both stay tidy.
+                    let open = entry.value.lowerBound + 1
+                    let first = scanner.skipWhitespace(open)
+                    let gap = String(decoding: bytes[open..<first], as: UTF8.self)
+                    edits.append(fields.isEmpty
+                        ? (open..<first, " \"active\": true ")
+                        : (open..<open, gap + "\"active\": true,"))
+                }
+            } else if let index {
+                // Drop the field together with exactly one adjacent comma.
+                let field = fields[index]
+                if index + 1 < fields.count {
+                    edits.append((field.keyStart..<fields[index + 1].keyStart, ""))
+                } else if index > 0 {
+                    edits.append((fields[index - 1].value.upperBound..<field.value.upperBound, ""))
+                } else {
+                    edits.append((entry.value.lowerBound + 1..<entry.value.upperBound - 1, ""))
+                }
+            }
+        }
+        for edit in edits.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+            bytes.replaceSubrange(edit.range, with: Array(edit.text.utf8))
+        }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// Returns `content` with `key` added as the root object's last member. `value` is JSON text,
+    /// possibly over several lines (another file's whole contents): its lines after the first are
+    /// indented like the root's other members, so it nests in place. Returns nil when `content`
+    /// isn't a JSON object or already has `key`.
+    public static func appending(_ key: String, json value: String, in content: String) -> String? {
+        var bytes = Array(content.utf8)
+        guard (try? JSONSerialization.jsonObject(with: Data(bytes))) is [String: Any] else { return nil }
+        let scanner = JSONScanner(bytes: bytes)
+        let rootStart = scanner.skipWhitespace(0)
+        guard let members = scanner.members(ofObjectAt: rootStart),
+              !members.contains(where: { $0.key == key })
+        else { return nil }
+
+        var memberIndent = indent(1)
+        if let last = members.last {
+            var lineStart = last.keyStart
+            while lineStart > 0, bytes[lineStart - 1] != UInt8(ascii: "\n") { lineStart -= 1 }
+            let leading = bytes[lineStart..<last.keyStart]
+            if !leading.isEmpty, leading.allSatisfy({ $0 == 0x20 || $0 == 0x09 }) {
+                memberIndent = String(decoding: leading, as: UTF8.self)
+            }
+        }
+        // A JSON string can't hold a raw line break, so every one in `value` is layout.
+        let lines = value.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n", omittingEmptySubsequences: false)
+        let nested = lines.enumerated()
+            .map { index, line in index == 0 || line.isEmpty ? String(line) : memberIndent + line }
+            .joined(separator: "\n")
+        let entry = "\(string(key)): \(nested)"
+        if let last = members.last {
+            bytes.insert(contentsOf: Array((",\n" + memberIndent + entry).utf8), at: last.value.upperBound)
+        } else {
+            bytes.insert(contentsOf: Array(("\n" + memberIndent + entry + "\n").utf8), at: rootStart + 1)
+        }
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     /// A string as JSON text, quotes included.
