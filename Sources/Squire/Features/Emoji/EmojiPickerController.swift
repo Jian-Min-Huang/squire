@@ -26,6 +26,7 @@ final class EmojiPickerController: NSViewController, NSTextFieldDelegate, NSColl
     private var selectedIndex = 0
     /// The emoji whose custom keywords the footer is editing.
     private var keywordEmoji: Emoji?
+    private let menuTracker = ActionMenuTracker()
 
     private let searchField = NSTextField()
     private let categoryPopup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -438,6 +439,7 @@ final class EmojiPickerController: NSViewController, NSTextFieldDelegate, NSColl
     /// ⌘K: every action for the selected emoji, with its shortcut.
     private func showActionsMenu() {
         let menu = NSMenu()
+        menu.delegate = menuTracker
         menu.autoenablesItems = false
         if let emoji = selectedEmoji {
             let header = NSMenuItem(title: "\(emoji.displaySymbol)  \(emoji.displayName)", action: nil, keyEquivalent: "")
@@ -466,9 +468,10 @@ final class EmojiPickerController: NSViewController, NSTextFieldDelegate, NSColl
     }
 
     @objc private func runMenuCommand(_ sender: NSMenuItem) {
+        let item = menuTracker.itemToRun(for: sender)
         let commands = EmojiCommand.allCases
-        guard commands.indices.contains(sender.tag) else { return }
-        run(commands[sender.tag])
+        guard commands.indices.contains(item.tag) else { return }
+        run(commands[item.tag])
     }
 
     /// Opens `menu` under the selected cell, or above the footer when the cell is out of sight.

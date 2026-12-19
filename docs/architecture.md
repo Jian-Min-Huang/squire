@@ -165,6 +165,7 @@ Sources/
 - **快速鍵**：
   - 貼上：Return 貼到原本的 App；⌘1–9 貼上第 N 筆。
   - 面板：⌘K 動作選單，⌘P 篩選選單，Esc 先清除查詢再關閉。
+  - ⌘K 選單：方向鍵或滑鼠選項目，Return 執行選到的那項；什麼都沒選時 Return 貼上。macOS 26 用實體按鍵按 Return 時，選單會把反白跳到 Paste 並執行 Paste，不管選到哪項（2026-12-20 追蹤紀錄確認，ABC、注音都一樣；不是 Paste 的 ↵ key equivalent 造成的，換成只顯示 ↩ 字形照樣跳）。`ActionMenuTracker`（選單的 delegate）記住 Return 之前選到的項目，選單送來的動作不是它時改執行它。Emoji 的 ⌘K 選單也用它。
   - 項目動作：⇧⌘P 釘選，⌃X 刪除，⌃⇧X 刪除所有未釘選（要按兩次），⌘O 開啟，⌘S 存成 Snippet，⌘E／⌘D 編輯／複製 Snippet，⌘N 新增 Snippet。
 - **破壞性動作**要在 3 秒內按第二次確認，底部會出現橘色提示。
 - **沒有輔助使用權限時**，按 Return 不會貼上，只跳出授權提示；之後每秒檢查一次，授權後自動啟用貼上與關鍵字展開，不必重開。
@@ -254,7 +255,7 @@ Carbon `RegisterEventHotKey` 會在按鍵送到前景 App 之前吞掉它，所�
      - 33 項檢查，在假的 HOME 下執行 `EmojiFeature` 與 `EmojiPickerController`，不顯示視窗、不貼上也不複製（context 設成沒有輔助使用權限）。
      - 涵蓋：第一次啟動的匯入；`start()` 約 100 ms（1,914 emoji、1,320 符號，隱藏 15 筆）；底部名稱與提示；`heart`、`台灣`、`:joy:`、`cmd`；沒有權限時 Return 關面板並要求授權、不記使用；⌘.、⌥⌘↑、⌘E（模擬注音鍵盤的 ㄍ）、關鍵字儲存與去重、編輯中 ⌘C 留給輸入框；Esc 兩段；Tab／⇧Tab；檔案寫入位置與 0600／0700 權限；舊檔沒被改；第二次啟動不再匯入。
      - 全部通過，並截圖確認空查詢、搜尋、關鍵字編輯、Other Symbols 四種畫面。
-  - ⌘K 選單、⌘P 分類選單會進入選單迴圈，Copy Unicode 會改到真的剪貼簿，這三項沒有自動驗證。
+  - ⌘K 選單、⌘P 分類選單會進入選單迴圈，Copy Unicode 會改到真的剪貼簿，這三項沒有自動驗證。⌘K 選單按 Return 跳到 Paste 只有實體按鍵會發生，用 `NSApp.postEvent` 送的按鍵重現不了，只能手動確認（§11）。
 - 沒有自動驗證、必須手動確認的項目見 §11。
 
 ## 10. 里程碑
@@ -274,6 +275,7 @@ Carbon `RegisterEventHotKey` 會在按鍵送到前景 App 之前吞掉它，所�
 - [x] Return 貼到原本的 App；⌘1–9
 - [x] 注音輸入法下在面板搜尋中文（組字中不搜尋，選字後才搜尋）
 - [x] 釘選、刪除、刪除所有未釘選（按兩次）、Save as Snippet
+- [x] ⌘K 選單用 ↓ 選到 Delete 後按 Return：執行 Delete，不會貼上
 - [x] 關鍵字展開（先準備有 keyword 的 snippet，並在 Alfred Preferences → Features → Snippets 關掉自動展開，否則 Alfred 會自己展開同樣的 keyword，分不出是誰展開的）：
   1. 在其他 App（例如備忘錄）用 ABC 輸入法打某個 keyword，會被換成 snippet 內容。
   2. 切到注音再打同一個 keyword，不會展開。
@@ -299,6 +301,7 @@ Carbon `RegisterEventHotKey` 會在按鍵送到前景 App 之前吞掉它，所�
 - [ ] Return 貼到原本的 App；接著按 ⌘V 貼出的是原本剪貼簿的內容，⇧⌘V 歷史也沒有多出那個 emoji
 - [ ] 注音輸入法下搜尋中文：組字中按 Enter 只確定選字，再按一次才貼上；候選字視窗開著時方向鍵只移動候選字
 - [ ] ⌘K 選單、⌘P 分類選單能用方向鍵和 Enter 操作；Tab／⇧Tab 換分類
+- [x] ⌘K 選單用 ↓ 選到 Pin Emoji 後按 Enter：釘選，不會貼上
 - [ ] ⌥⇧⌘C 後 ⌘V 貼出 `U+1F44D`，⇧⌘V 歷史有這一筆
 - [ ] ⇧⌘V 面板開著時按 ⌃⌘Space，換成 emoji 面板；反過來也一樣
 - [ ] 選單列 Emoji & Symbols 子選單顯示「Emoji: 1914, Symbols: 1320」，滑鼠移上去顯示資料來源與隱藏數量

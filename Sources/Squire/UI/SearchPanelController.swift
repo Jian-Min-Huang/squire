@@ -36,6 +36,7 @@ final class SearchPanelController: NSViewController, NSTextFieldDelegate, NSTabl
     private var pendingConfirmation: String?
     private var messageTask: Task<Void, Never>?
     private var menuActions: [(action: ItemAction, key: String)] = []
+    private let menuTracker = ActionMenuTracker()
 
     private let searchField = NSTextField()
     private let filterPopup = NSPopUpButton(frame: .zero, pullsDown: false)
@@ -414,6 +415,7 @@ final class SearchPanelController: NSViewController, NSTextFieldDelegate, NSTabl
     /// ⌘K: every action for the selected item, then the panel's own, with their shortcuts.
     private func showActionsMenu() {
         let menu = NSMenu()
+        menu.delegate = menuTracker
         menu.autoenablesItems = false
         menuActions = []
         if let selection {
@@ -459,8 +461,9 @@ final class SearchPanelController: NSViewController, NSTextFieldDelegate, NSTabl
     }
 
     @objc private func runMenuAction(_ sender: NSMenuItem) {
-        guard menuActions.indices.contains(sender.tag) else { return }
-        let entry = menuActions[sender.tag]
+        let item = menuTracker.itemToRun(for: sender)
+        guard menuActions.indices.contains(item.tag) else { return }
+        let entry = menuActions[item.tag]
         trigger(entry.action, key: entry.key)
     }
 
