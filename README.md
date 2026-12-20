@@ -10,10 +10,7 @@ Pure AppKit, zero dependencies, macOS 26.
 
 1. `make app && open Squire.app` (or `make install`).
 2. Grant **Accessibility** when asked (System Settings → Privacy & Security → Accessibility). Squire needs it to paste into other apps, to expand snippet keywords and to notice the voice input key. Without it, Squire still records the clipboard, and Return asks for the permission instead of pasting.
-3. Coming from Alfred: turn off Alfred's **Clipboard History** and **Snippets** features (Alfred Preferences → Features), so ⇧⌘V and keywords aren't handled twice.
-4. Coming from EmojiPicker: quit it and turn off its **Launch at Login**, so only Squire answers ⌃⌘Space. On its first launch Squire takes over EmojiPicker's pins, custom keywords and ranking; `~/.config/emoji-picker` is left as it is.
-5. Coming from PhemeMurmur: quit it and turn off its **Launch at Login**, so Right Shift doesn't record twice. On its first launch Squire copies `~/.config/pheme-murmur/config.json` into the `voice` section of its own config.json, and macOS asks once whether Squire may use PhemeMurmur's API key in the keychain (choose **Allow** or **Always Allow**; Squire then keeps its own copy). PhemeMurmur's files and keychain item are left as they are.
-6. The first time you press Right Shift, macOS asks for the **Microphone**. Allow it and press Right Shift again.
+3. The first time you press Right Shift, macOS asks for the **Microphone**. Allow it and press Right Shift again.
 
 ## The ⇧⌘V Panel
 
