@@ -6,6 +6,11 @@ A macOS menu bar app with the Alfred/Raycast features I actually use: **Clipboar
 
 Pure AppKit, zero dependencies, macOS 26.
 
+## Build Requirements
+
+- macOS 26
+- Xcode Command Line Tools (Swift 6.2)
+
 ## First Run
 
 1. `make clean && make install`: builds Squire, copies it to `/Applications` and opens it.
@@ -130,11 +135,6 @@ The transcript stays on the clipboard and in clipboard history, so if it was pas
 | `voice.voice-commands` | Which of `new-line`, `blank-line`, `divider`, `numbered-points` are on |
 
 Emoji & Symbols has no settings in the file. An active prompt template with a `prompt` needs an OpenAI provider; Squire reports the pairing with Apple like any other mistake. Apart from `voice.hotkey`, shortcuts are constants in `Sources/Squire/App/AppDelegate.swift`: `clipboardHotkey` (⇧⌘V), `snippetsHotkey` (none; set one to open the panel on the Snippets filter) and `emojiHotkey` (⌃⌘Space). Errors are logged to `~/.config/squire/error.log` (kept 7 days).
-
-## Build Requirements
-
-- macOS 26
-- Xcode Command Line Tools (Swift 6.2)
 
 ## Emoji Data
 
