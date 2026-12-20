@@ -189,6 +189,11 @@ Sources/
 - **分類**：emojibase 的 group 0、1 合併成 Smileys & People；排除元件與區域指示字母。順序照 Apple 和 Raycast（activity 在 travel 前面），最後是 Other Symbols。
 - **膚色**：直接用 emojibase 的 5 個單一膚色變體，不自己拼序列。顯示與輸出用 `SkinTone.defaultTone`（原始碼常數，預設無膚色）；釘選、關鍵字、frecency 一律用原 emoji 當 key，貼過或釘過的膚色變體也查得回原 emoji。
 - **Other Symbols**：箭頭、數學、技術符號（⌘ ⌥ ⌃ ⎋）、貨幣、類字母、數字形式、圍繞字母數字、幾何圖形、雜項符號、裝飾符號 11 個區塊，加上 CLDR 有命名的其他非 ASCII 字元（`± ° • …`）；排除已是 emoji 的字元與 APL、括號零件等。名稱優先用 CLDR，否則用小寫的 Unicode 名稱；腳本的 `symbolExtras`、`chineseForWord` 補中文名稱與關鍵字（arrow → 箭頭）。
+- **手寫的中文**：`symbolExtras`、`chineseForWord`、`chineseForBlock` 和 `EmojiCategory.searchTerms` 是手寫的，不是取自 CLDR 或其他公開來源，也沒有紀錄顯示對照過標準。
+  - 誰寫的：沒有紀錄。推論是當初在 emoji-picker 寫這支腳本的 AI 助手；腳本隨 commit `ba68c74` 從 emoji-picker 搬來，emoji-picker 的歷史本機與 GitHub 都查不到。作者 2026-12 看過後決定保留。
+  - 影響：`symbolExtras` 的 `name`、`nameZh` 優先於 CLDR，會顯示在面板上；其餘三者只進搜尋關鍵字，不顯示。
+  - 數量（2026-12 從腳本與 `emoji.json` 算出）：`symbolExtras` 43 個符號，35 個有手寫中文名稱，3 個換掉英文名稱（⌘ ⌃ ⎋）；1,326 個 Other Symbols 中 952 個沒有中文名稱，CLDR 與 `symbolExtras` 都沒有就留空。
+  - 是否蓋掉 CLDR 原有的名稱：未比對（`.build` 裡沒有 CLDR 檔案）。⌘ 的關鍵字裡沒有 CLDR 的詞，推論 CLDR 沒收 ⌘。
 - **等價字元**：Swift 字串比較用 canonical equivalence（U+2329 與 U+3008 是同一個字串），`EmojiCatalog` 會判定重複，所以腳本會避開。
 - **畫不出來的字**：`EmojiRenderSupport` 啟動時隱藏 Apple Color Emoji 畫不出來的 emoji，以及所有字型都沒有的符號。macOS 26.5 上隱藏 15 筆（9 個 Emoji 18 字元、6 個符號），選單的數量提示會寫。
 - **打包**：Makefile 把 emoji.json 和 THIRD_PARTY_NOTICES.md 複製進 `Contents/Resources/`，App 用 `Bundle.main` 讀。不使用 SwiftPM 的 `resources:`／`Bundle.module`：手工組的 `.app` 會因此簽章失敗（unsealed contents）。

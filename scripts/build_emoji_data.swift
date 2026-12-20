@@ -136,6 +136,11 @@ let extraSymbols: [UInt32] = [0x00BC, 0x00BD, 0x00BE, 0x2423] // ¼ ½ ¾ ␣
 /// Names and keywords CLDR doesn't have, for symbols people look for: the Mac key symbols shown
 /// in menus, and common marks. `name` replaces the English name when the Unicode one is obscure
 /// (⌘ is officially PLACE OF INTEREST SIGN); the replaced name stays a keyword.
+///
+/// Hand-written, not from CLDR or any other published source, and nothing records a check against
+/// one. Who wrote them is unrecorded; inferred: the AI assistant that wrote this script for
+/// emoji-picker. The author reviewed them in 2026-12 and kept them. `name` and `nameZh` win over
+/// CLDR's when both exist. docs/architecture.md §8 has the details.
 struct SymbolExtra {
     var name: String? = nil
     var tags: [String] = []
@@ -191,7 +196,7 @@ let symbolExtras: [String: SymbolExtra] = [
 ]
 
 /// Chinese keywords for words of a symbol's English name, so 箭頭 or 星星 finds the symbols
-/// CLDR doesn't translate.
+/// CLDR doesn't translate. Hand-written like `symbolExtras`; only searched, never shown.
 let chineseForWord: [String: [String]] = [
     "arrow": ["箭頭"], "arrows": ["箭頭"], "arrowhead": ["箭頭"], "harpoon": ["箭頭"],
     "star": ["星星"], "stars": ["星星"], "asterisk": ["星號"],
@@ -225,7 +230,8 @@ let symbolGroupOrder: [ClosedRange<UInt32>] = [
     0x2600...0x27BF,                  // miscellaneous symbols, dingbats
 ]
 
-/// Chinese keywords for every symbol of a block.
+/// Chinese keywords for every symbol of a block. Hand-written like `symbolExtras`; only searched,
+/// never shown.
 let chineseForBlock: [(range: ClosedRange<UInt32>, tags: [String])] = [
     (0x20A0...0x20CF, ["貨幣"]),
     (0x2190...0x21FF, ["箭頭"]),

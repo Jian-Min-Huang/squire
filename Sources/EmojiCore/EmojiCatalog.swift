@@ -27,7 +27,8 @@ public enum EmojiCategory: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// Words that find every emoji in the category, in English and Traditional Chinese.
+    /// Words that find every emoji in the category, in English and Traditional Chinese. Hand-written,
+    /// like the Chinese words `scripts/build_emoji_data.swift` adds to Other Symbols.
     public var searchTerms: [String] {
         switch self {
         case .smileysPeople: return ["smileys", "people", "笑臉", "表情", "人物"]
