@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="Squire app icon">
+
 # Squire
 
 A macOS menu bar app with the Alfred/Raycast features I actually use: **Clipboard History** and **Snippets**, together in one panel on ⇧⌘V, **Emoji & Symbols** on ⌃⌘Space (formerly the standalone [EmojiPicker](../emoji-picker)), and **Voice Input** on Right Shift (formerly the standalone [PhemeMurmur](../../purefuncinc/PhemeMurmur)).

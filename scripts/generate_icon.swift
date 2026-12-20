@@ -1,6 +1,7 @@
 #!/usr/bin/env swift
 // Renders Resources/AppIcon-source.png (square, full-bleed artwork, 1024 px or more) into
-// Resources/AppIcon.icns, masked to the macOS 26 app icon shape. Run from the repo root: `make icon`.
+// Resources/AppIcon.icns, masked to the macOS 26 app icon shape, and the same icon at 256 px into
+// docs/icon.png for the README (shown at 128 pt). Run from the repo root: `make icon`.
 //
 // The shape was measured from macOS 26.5's own icons (NSWorkspace.icon(forFile:) drawn at 1024 px):
 // an 824 px body, 100 px in from every edge, with smoothed corners of radius 214 and smoothing 0.65.
@@ -14,6 +15,8 @@ import UniformTypeIdentifiers
 
 let sourcePath = "Resources/AppIcon-source.png"
 let outputPath = "Resources/AppIcon.icns"
+let readmeIconPath = "docs/icon.png"
+let readmeIconSize = 256
 // Kept under .build (git-ignored, removed by `make clean`) so the script never deletes anything.
 let iconsetDir = ".build/AppIcon.iconset"
 
@@ -137,6 +140,9 @@ for (name, size) in sizes {
     guard writePNG(image, to: path) else { fail("Failed to write \(path)") }
 }
 
+guard let readmeIcon = render(artwork, size: readmeIconSize) else { fail("Failed to render \(readmeIconPath)") }
+guard writePNG(readmeIcon, to: readmeIconPath) else { fail("Failed to write \(readmeIconPath)") }
+
 let iconutil = Process()
 iconutil.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
 iconutil.arguments = ["-c", "icns", iconsetDir, "-o", outputPath]
@@ -150,4 +156,4 @@ iconutil.waitUntilExit()
 guard iconutil.terminationStatus == 0 else {
     fail("iconutil failed with status \(iconutil.terminationStatus)")
 }
-print("Created \(outputPath)")
+print("Created \(outputPath) and \(readmeIconPath)")
