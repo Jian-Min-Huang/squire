@@ -8,7 +8,7 @@ Pure AppKit, zero dependencies, macOS 26.
 
 ## First Run
 
-1. `make app && open Squire.app` (or `make install`).
+1. `make clean && make install`: builds Squire, copies it to `/Applications` and opens it.
 2. Grant **Accessibility** when asked (System Settings → Privacy & Security → Accessibility). Squire needs it to paste into other apps, to expand snippet keywords and to notice the voice input key. Without it, Squire still records the clipboard, and Return asks for the permission instead of pasting.
 3. The first time you press Right Shift, macOS asks for the **Microphone**. Allow it and press Right Shift again.
 
