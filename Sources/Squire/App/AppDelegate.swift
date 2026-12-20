@@ -51,7 +51,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         snippets = SnippetFeature(problems: problems, keyTap: keyTap)
         emoji = EmojiFeature(problems: problems)
         voice = VoiceFeature(problems: problems, keyTap: keyTap)
-        features = [clipboard, snippets, emoji, voice]
+        // Also the order of their submenus in the status menu.
+        features = [clipboard, snippets, voice, emoji]
         connectFeatures()
         setupClipboardPanel()
 
