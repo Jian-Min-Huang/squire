@@ -136,14 +136,6 @@ Emoji & Symbols has no settings in the file. An active prompt template with a `p
 - macOS 26
 - Xcode Command Line Tools (Swift 6.2)
 
-## Install
-
-```bash
-make install   # copies Squire.app to /Applications and opens it
-```
-
-The first `make app` creates a self-signed code-signing certificate named `SquireDev` in your login keychain, so the Accessibility and Microphone permissions and keychain access to API keys survive rebuilds. Without it the app is signed ad hoc and macOS may ask again after each build.
-
 ## Emoji Data
 
 `Resources/emoji.json` is generated and committed. Emoji come from [emojibase-data](https://github.com/milesj/emojibase) (MIT). Other Symbols are whole Unicode blocks (arrows, math, currency, shapes…), named by [Unicode CLDR](https://cldr.unicode.org) annotations (Unicode License v3) where CLDR has them and by their Unicode names otherwise; `scripts/build_emoji_data.swift` adds Chinese names and keywords for the Mac key symbols and other common ones. Emoji this Mac can't draw yet are hidden. License texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which `make app` also copies into the app. To regenerate the data after bumping `EMOJIBASE_VERSION`/`EMOJIBASE_SHA1` or `CLDR_VERSION`/`CLDR_SHA1` in the Makefile:
