@@ -132,10 +132,11 @@ Sources/
   - 現在剪貼簿上的內容沒被記錄時（例如暫停中），會自動校正位移。
 - `{date}`、`{time}`、`{datetime}`、`{day}`：
   - `format="..."`（DateFormatter 格式）、`style="short|medium|long|full"`。
+  - `{day}` 不接受 `style`（含 `{day:short}`）：它一律是完整的星期名稱，style 原本會被接受卻沒有作用，現在照原樣保留，打錯看得出來。
   - `offset="+3d"`：單位 y M w d h m s；符號會延續到後面，`-1d 2h` 是往前 1 天 2 小時。
 - `{uuid}`。
 - `{cursor}`：只認第一個；貼上後送出對應數量的 ← 把游標移回去。
-- `{snippet name="..."}`：最多巢狀 5 層，會偵測循環引用。
+- `{snippet name="..."}`／`{snippet:...}`：最多巢狀 5 層，會偵測循環引用。
 - 修飾詞：`| uppercase`、`lowercase`、`trim`、`percent-encode`、`json-stringify`。
 - 格式不對或不認識的 placeholder 原樣保留，不會吃掉文字。
 

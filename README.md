@@ -53,23 +53,26 @@ Keys for clipboard items or snippets only:
 - **Pause Recording** in the menu stops recording until you turn it back on or Squire restarts.
 - History is stored in `~/Library/Application Support/Squire/` (readable only by you), not in the synced config folder.
 
-## Snippets WIP 🚧
+## Snippets
 
 Create them from the menu (**Snippets → Create Snippet…**), with ⌘N in the panel, or with ⌘S on a clipboard item. A snippet has a name, an optional **keyword**, and text with optional placeholders.
 
 Type a keyword in any app and it is replaced by the snippet. Keywords work while an ASCII input source (ABC) is selected. With Zhuyin or Pinyin active, switch to ABC first (e.g. with Caps Lock). Turn expansion off with **Snippets → Expand Keywords as You Type**.
 
-Placeholders use Raycast's syntax (the editor's **Insert Placeholder** menu lists them):
+Placeholders use Raycast's syntax, and Alfred's colon forms work too. The editor's **Insert Placeholder** menu inserts each kind:
 
 | Placeholder | Becomes |
 | --- | --- |
-| `{clipboard}` | Current clipboard text; `{clipboard offset=1}` (or Alfred's `{clipboard:1}`) the one before |
-| `{cursor}` | Where the caret ends up after pasting |
-| `{date}` `{time}` `{datetime}` `{day}` | Now; options `format="yyyy-MM-dd"`, `style="short\|medium\|long\|full"`, `offset="+3d"` (units `y M w d h m s`, e.g. `-1w 2d`) |
+| `{clipboard}` | Current clipboard text; `{clipboard offset=1}` (or `{clipboard:1}`) the one before |
+| `{cursor}` | Where the caret ends up after pasting (only the first one counts) |
+| `{date}` `{time}` `{datetime}` | Now; options `format="yyyy-MM-dd"`, `style="short\|medium\|long\|full"`, `offset="+3d"`; colon forms `{date:short}`, `{date:EEEE}` |
+| `{day}` | Today's weekday (full name); options `format`, `offset` |
 | `{uuid}` | A new UUID |
-| `{snippet name="Other"}` | Another snippet's text |
+| `{snippet name="Other"}` (or `{snippet:Other}`) | Another snippet's text, nested up to 5 levels |
 
-Any placeholder also takes modifiers: `{clipboard | uppercase}`, `lowercase`, `trim`, `percent-encode`, `json-stringify`. Anything that isn't a valid placeholder stays as typed.
+`offset` units are `y M w d h m s` (`M` months, `m` minutes), and it can have several parts; a sign carries to every part after it, so `-1w 2d` is 9 days back. A value without spaces needs no quotes: `{date format=yyyy-MM-dd}`.
+
+Any placeholder also takes the modifiers `uppercase`, `lowercase`, `trim`, `percent-encode` and `json-stringify`, chained with `|`: `{clipboard | trim | uppercase}`. Anything that isn't a valid placeholder stays as typed, and so does a placeholder with a misspelled option or modifier, so a typo shows up in the output.
 
 Snippets live in `~/.config/squire/snippets.json`, so the file can be synced (a symlink into Dropbox works). Squire picks up changes made to it on disk. **Import from File…** reads Raycast's export format (and Squire's own file), and **Export to File…** writes Raycast's format.
 

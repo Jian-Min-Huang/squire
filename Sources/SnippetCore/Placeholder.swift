@@ -31,11 +31,12 @@ public struct ExpandedSnippet: Equatable, Sendable {
 ///   text copied that many copies before it.
 /// - `{date}`, `{time}`, `{datetime}`, `{day}`: now, in the user's locale. `format="yyyy-MM-dd"`
 ///   takes a date pattern; `offset="+3d"` moves the date (`y M w d h m s`, a sign carries to the
-///   parts after it: `-1d 2h`). Alfred's `{date:short}` (short, medium, long, full) and
-///   `{date:EEEE}` also work.
+///   parts after it: `-1d 2h`). `style="short"` (short, medium, long, full) except on `{day}`,
+///   which is always the full weekday name. Alfred's `{date:short}` and `{date:EEEE}` also work.
 /// - `{uuid}`: a new UUID.
 /// - `{cursor}`: where the caret ends up after pasting (only the first one counts).
-/// - `{snippet name="Signature"}`: another snippet's text, nested up to `maxNestingDepth` levels.
+/// - `{snippet name="Signature"}` (Alfred-style `{snippet:Signature}`): another snippet's text,
+///   nested up to `maxNestingDepth` levels.
 /// - Modifiers after `|`: `uppercase`, `lowercase`, `trim`, `percent-encode`, `json-stringify`,
 ///   e.g. `{clipboard | trim | uppercase}`.
 ///
@@ -206,7 +207,8 @@ enum Parser {
                     arguments["format"] = colonArgument
                 }
             }
-            guard allow(["format", "offset", "style"]) else { return nil }
+            // `{day}` is always the full weekday name, so a style would do nothing.
+            guard allow(kind == .day ? ["format", "offset"] : ["format", "offset", "style"]) else { return nil }
             if let offset = arguments["offset"], DateOffset.parse(offset) == nil { return nil }
             if arguments["format"]?.isEmpty == true { return nil }
         case .uuid, .cursor:
