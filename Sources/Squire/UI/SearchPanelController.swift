@@ -121,6 +121,7 @@ final class SearchPanelController: NSViewController, NSTextFieldDelegate, NSTabl
         messageLabel.font = .systemFont(ofSize: 12)
         messageLabel.lineBreakMode = .byTruncatingTail
         messageLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        hintLabel.stringValue = "Next,Prev Filter ⇥,⇧⇥    Menu ⌘P    Actions ⌘K"
         hintLabel.font = .systemFont(ofSize: 12)
         hintLabel.textColor = .secondaryLabelColor
         hintLabel.lineBreakMode = .byTruncatingHead
@@ -313,7 +314,6 @@ final class SearchPanelController: NSViewController, NSTextFieldDelegate, NSTabl
         } else {
             detailView.configure(nil)
         }
-        updateHints()
         if pendingConfirmation == nil, messageTask == nil {
             showStatus()
         }
@@ -328,15 +328,6 @@ final class SearchPanelController: NSViewController, NSTextFieldDelegate, NSTabl
 
     private var panelActions: [ItemAction] {
         sources.flatMap { $0.panelActions(context: context) }
-    }
-
-    private func updateHints() {
-        var parts: [String] = []
-        if let primary = actionGroups.first?.first, let shortcut = primary.shortcut {
-            parts.append("\(primary.title) \(shortcut.displayString)")
-        }
-        parts.append("Actions ⌘K")
-        hintLabel.stringValue = parts.joined(separator: "    ")
     }
 
     /// Runs `action`, asking for a second press first when it wants confirmation. `key` tells

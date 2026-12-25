@@ -316,7 +316,7 @@ final class EmojiPickerController: NSViewController, NSTextFieldDelegate, NSColl
         if keywordEmoji != nil {
             hintLabel.stringValue = "Save ↵    Cancel esc"
         } else {
-            hintLabel.stringValue = "\(title(.paste)) ↵    Actions ⌘K"
+            hintLabel.stringValue = "Next,Prev Category ⇥,⇧⇥    Menu ⌘P    Actions ⌘K"
         }
     }
 

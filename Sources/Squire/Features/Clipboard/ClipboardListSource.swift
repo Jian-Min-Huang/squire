@@ -178,21 +178,12 @@ final class ClipboardListSource: ListSource {
             })
         }
 
-        let unpinned = items.filter { !$0.pinned }.count
         let manage = [
             ItemAction(title: item.pinned ? "Unpin" : "Pin", shortcut: .character("p", [.shift, .command])) {
                 feature.togglePin(item.id)
             },
             ItemAction(title: "Delete", shortcut: .character("x", .control)) {
                 feature.delete(item.id)
-            },
-            ItemAction(
-                title: "Delete All Unpinned…",
-                shortcut: .character("x", [.control, .shift]),
-                isEnabled: unpinned > 0,
-                confirmation: "Delete all \(unpinned) unpinned clipboard items? Press ⌃⇧X again to confirm."
-            ) {
-                feature.deleteAllUnpinned()
             },
         ]
         let paste = PasteActions.paste(context: context) { feature.paste(item) }

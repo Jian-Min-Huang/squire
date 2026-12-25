@@ -9,7 +9,7 @@ import SquireKit
 final class SnippetListSource: ListSource {
     static let filter = ListFilter(id: "snippets", title: "Snippets")
     /// Matches shown under All; Tab to the Snippets filter shows the rest.
-    static let mixedLimit = 5
+    static let mixedLimit = 3
 
     private unowned let feature: SnippetFeature
 

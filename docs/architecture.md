@@ -11,7 +11,7 @@
 | App 名稱與 Bundle ID | `Squire`，`com.jianminhuang.Squire`，簽章憑證 `SquireDev` |
 | 入口 | 不做 Alfred／Raycast 那種主面板；每個功能有自己的全域快速鍵（2026-12-13 使用者決定） |
 | 與 Alfred 的關係 | **取代** Alfred 的 Clipboard History 與 Snippets，沿用 ⇧⌘V；使用者自行在 Alfred 關閉這兩個功能 |
-| 面板版面 | 剪貼簿與 Snippet **同一個清單一起搜**：空查詢只列剪貼簿紀錄，釘選的（snippet 與剪貼簿）在最上面；打字時兩邊一起搜，snippet 排前面（最多 5 筆）；用篩選器（Tab、⌘P）只看 Snippets、Text、Images… |
+| 面板版面 | 剪貼簿與 Snippet **同一個清單一起搜**：空查詢只列剪貼簿紀錄，釘選的（snippet 與剪貼簿）在最上面；打字時兩邊一起搜，snippet 排前面（最多 3 筆）；用篩選器（Tab、⌘P）只看 Snippets、Text、Images… |
 | Snippets 專用快速鍵 | 架構支援（`AppDelegate.snippetsHotkey`），預設 nil |
 | Placeholder 語法 | Raycast 語法為主，加上 Alfred 的 `{clipboard:N}` 冒號形式 |
 | 剪貼簿紀錄存放 | `~/Library/Application Support/Squire/`（目錄 0700、檔案 0600），不放 `~/.config` 以免跟著 dotfiles 同步出去 |
@@ -173,9 +173,9 @@ Sources/
   - Tab 一下到 Snippets，⇧Tab 一下到 Pinned。
 - **快速鍵**：
   - 貼上：Return 貼到原本的 App；⌘1–9 貼上第 N 筆。
-  - 面板：⌘K 動作選單，⌘P 篩選選單，Esc 先清除查詢再關閉。
+  - 面板：⌘K 動作選單，Tab／⇧Tab 切換篩選器，⌘P 篩選選單，Esc 先清除查詢再關閉。底部提示列只寫 Tab、⇧Tab、⌘P、⌘K；Return 的「Paste to App」只在 ⌘K 選單裡，不放底部（2026-12-25 使用者決定，Emoji 面板也一樣）。
   - ⌘K 選單：方向鍵或滑鼠選項目，Return 執行選到的那項；什麼都沒選時 Return 貼上。macOS 26 用實體按鍵按 Return 時，選單會把反白跳到 Paste 並執行 Paste，不管選到哪項（2026-12-20 追蹤紀錄確認，ABC、注音都一樣；不是 Paste 的 ↵ key equivalent 造成的，換成只顯示 ↩ 字形照樣跳）。`ActionMenuTracker`（選單的 delegate）記住 Return 之前選到的項目，選單送來的動作不是它時改執行它。Emoji 的 ⌘K 選單也用它。
-  - 項目動作：⇧⌘P 釘選，⌃X 刪除，⌃⇧X 刪除所有未釘選（要按兩次），⌘O 開啟，⌘S 存成 Snippet，⌘E／⌘D 編輯／複製 Snippet，⌘N 新增 Snippet。
+  - 項目動作：⇧⌘P 釘選，⌃X 刪除，⌘O 開啟，⌘S 存成 Snippet，⌘E／⌘D 編輯／複製 Snippet，⌘N 新增 Snippet。
 - **破壞性動作**要在 3 秒內按第二次確認，底部會出現橘色提示。
 - **沒有輔助使用權限時**，按 Return 不會貼上，只跳出授權提示；之後每秒檢查一次，授權後自動啟用貼上與關鍵字展開，不必重開。
 
@@ -365,7 +365,7 @@ idle --[熱鍵]--> recording --[熱鍵]--> transcribing --[完成]--> 貼上 -->
 - [x] 從 1Password／密碼 App 複製的密碼不會出現
 - [x] Return 貼到原本的 App；⌘1–9
 - [x] 注音輸入法下在面板搜尋中文（組字中不搜尋，選字後才搜尋）
-- [x] 釘選、刪除、刪除所有未釘選（按兩次）、Save as Snippet
+- [x] 釘選、刪除、Save as Snippet
 - [x] ⌘K 選單用 ↓ 選到 Delete 後按 Return：執行 Delete，不會貼上
 - [x] 關鍵字展開（先準備有 keyword 的 snippet，並在 Alfred Preferences → Features → Snippets 關掉自動展開，否則 Alfred 會自己展開同樣的 keyword，分不出是誰展開的）：
   1. 在其他 App（例如備忘錄）用 ABC 輸入法打某個 keyword，會被換成 snippet 內容。

@@ -17,31 +17,39 @@ Pure AppKit, zero dependencies, macOS 26.
 2. Grant **Accessibility** when asked (System Settings → Privacy & Security → Accessibility). Squire needs it to paste into other apps, to expand snippet keywords and to notice the voice input key. Without it, Squire still records the clipboard, and Return asks for the permission instead of pasting.
 3. The first time you press Right Shift, macOS asks for the **Microphone**. Allow it and press Right Shift again.
 
-## The ⇧⌘V Panel WIP 🚧
+## The ⇧⌘V Panel
 
 - With an empty search: **Pinned** (snippets and clipboard items) on top, then **Clipboard History**, most recent first.
-- Typing searches both: the best-matching snippets (up to 5) come first, then matching clipboard items.
-- **Tab / ⇧Tab** cycles the filter: All → Snippets → Text → Images → Files → Links → Colors → Pinned. ⌘P opens the filter menu.
+- Typing searches both: the best-matching snippets (up to 3) come first, then matching clipboard items.
+- Filters, in Tab order: All → Snippets → Text → Images → Files → Links → Colors → Pinned.
+
+Keys for any item:
 
 | Key | Action |
-|---|---|
+| ---- | ------ |
 | Return | Paste into the app you came from |
 | ⌘1 … ⌘9 | Paste the 1st … 9th item |
 | ⌘K | All actions for the selected item |
 | ⇧⌘P | Pin / Unpin |
 | ⌃X | Delete (snippets ask for a second press) |
-| ⌃⇧X | Delete all unpinned clipboard items (press twice) |
-| ⌘O | Open link in browser, show files in Finder, open image in Preview |
-| ⌘S | Save clipboard text as a snippet |
-| ⌘E / ⌘D | Edit / Duplicate snippet |
-| ⌘N | New snippet |
+| Tab / ⇧Tab, ⌘P | Next / previous filter, filter menu |
 | Esc | Clear the search, then close |
 
-## Clipboard History WIP 🚧
+Keys for clipboard items or snippets only:
+
+| Key | Action |
+| ---- | ------ |
+| ⌘O | Clipboard item: open a link in the browser, an image in Preview, files in Finder |
+| ⌘S | Clipboard text: save as a snippet |
+| ⌘E / ⌘D | Snippet: edit / duplicate |
+| ⌘N | New snippet |
+
+## Clipboard History
 
 - Keeps text, images and files, with the app they came from. Copying the same thing again moves it to the top.
 - Kept for 30 days by default (menu: **Clipboard History → Keep History For**). Pinned items are kept forever.
-- Not recorded: passwords and other content apps mark as concealed or transient, anything copied from the apps in `ignored-apps` (Keychain Access, Passwords, 1Password and Bitwarden by default), text over 1 MB, images over 30 MB.
+- Passwords aren't recorded: Squire skips passwords and other content apps mark as concealed or transient, and anything copied from the apps in `ignored-apps` (Keychain Access, Passwords, 1Password and Bitwarden by default).
+- Size limits: text over 1 MB and images over 30 MB aren't recorded.
 - **Pause Recording** in the menu stops recording until you turn it back on or Squire restarts.
 - History is stored in `~/Library/Application Support/Squire/` (readable only by you), not in the synced config folder.
 
@@ -54,7 +62,7 @@ Type a keyword in any app and it is replaced by the snippet. Keywords work while
 Placeholders use Raycast's syntax (the editor's **Insert Placeholder** menu lists them):
 
 | Placeholder | Becomes |
-|---|---|
+| --- | --- |
 | `{clipboard}` | Current clipboard text; `{clipboard offset=1}` (or Alfred's `{clipboard:1}`) the one before |
 | `{cursor}` | Where the caret ends up after pasting |
 | `{date}` `{time}` `{datetime}` `{day}` | Now; options `format="yyyy-MM-dd"`, `style="short\|medium\|long\|full"`, `offset="+3d"` (units `y M w d h m s`, e.g. `-1w 2d`) |
@@ -65,14 +73,14 @@ Any placeholder also takes modifiers: `{clipboard | uppercase}`, `lowercase`, `t
 
 Snippets live in `~/.config/squire/snippets.json`, so the file can be synced (a symlink into Dropbox works). Squire picks up changes made to it on disk. **Import from File…** reads Raycast's export format (and Squire's own file), and **Export to File…** writes Raycast's format.
 
-## Emoji & Symbols WIP 🚧
+## Emoji & Symbols
 
 Press **⌃⌘Space** in any app, type in English or 繁體中文 (`heart`, `讚`, `:joy:`, `cmd` → ⌘, `箭頭` → →), move with the arrow keys and press **Return** to paste. Besides emoji there are about 1,300 **Other Symbols**: arrows, math, currency, shapes and Mac key symbols, listed after the emoji when both match as well. macOS's own Emoji & Symbols viewer, which shares the shortcut, doesn't open while Squire runs.
 
 With an empty search the grid starts with **Pinned** and **Frequently Used** (frequency halves every 7 days), then the categories.
 
 | Key | Action |
-|---|---|
+| --- | --- |
 | Return | Paste into the app you came from |
 | ⌘K | All actions for the selected emoji (also Reset Ranking, Copy All Emoji in a section) |
 | ⌘. | Pin / Unpin |
@@ -86,7 +94,7 @@ Like a snippet, a pasted emoji is typed rather than copied: the clipboard gets i
 
 Pins and custom keywords live in `~/.config/squire/emoji-user-data.json`, which can be synced; ranking lives in `~/Library/Application Support/Squire/emoji-usage.json`. Skin tone: edit `SkinTone.defaultTone` in `Sources/EmojiCore/SkinTone.swift` and rebuild.
 
-## Voice Input WIP 🚧
+## Voice Input
 
 Press **Right Shift** in any app, speak, and press it again: the recording is transcribed and pasted where you were typing. **Esc** cancels a recording. While recording the menu bar icon turns into a red record button, and a blue speech bubble while transcribing.
 
@@ -97,7 +105,7 @@ Press **Right Shift** in any app, speak, and press it again: the recording is tr
 
 The transcript stays on the clipboard and in clipboard history, so if it was pasted in the wrong place you can paste it again from ⇧⌘V. Recordings under half a second are dropped.
 
-## Configuration WIP 🚧
+## Configuration
 
 `~/.config/squire/config.json`, created on first launch. The menu changes it too. Unknown keys and bad values are reported with their key path, and Squire keeps its last working settings until the file is fixed.
 
@@ -124,7 +132,7 @@ The transcript stays on the clipboard and in clipboard history, so if it was pas
 ```
 
 | Key | Values |
-|---|---|
+| --- | --- |
 | `clipboard.retention-days` | 1–3650 |
 | `clipboard.ignored-apps` | Bundle IDs whose copies are never recorded |
 | `snippets.auto-expand` | Expand keywords as you type |
